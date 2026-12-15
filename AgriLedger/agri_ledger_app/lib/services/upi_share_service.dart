@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'biometric_auth_service.dart';
 
 class UpiOcrResult {
   final String fullText;
@@ -21,9 +22,12 @@ class UpiShareService {
   static const String autoSavePrefKey = 'upi_screenshot_auto_save';
   static const String defaultSenderNameKey = 'upi_default_sender_name';
 
+  final BiometricLockGuard? _lockGuard;
   final StreamController<String> _sharedImageController =
       StreamController<String>.broadcast();
   bool _initialized = false;
+
+  UpiShareService({BiometricLockGuard? lockGuard}) : _lockGuard = lockGuard;
 
   Stream<String> get onSharedImagePath => _sharedImageController.stream;
 
@@ -55,7 +59,10 @@ class UpiShareService {
 
   Future<String?> pickScreenshotFromGallery() async {
     try {
-      return await _channel.invokeMethod<String>('pickImage');
+      Future<String?> invoke() => _channel.invokeMethod<String>('pickImage');
+      return _lockGuard != null
+          ? await _lockGuard.runWithoutRelock(invoke)
+          : await invoke();
     } on MissingPluginException {
       return null;
     }
@@ -101,7 +108,8 @@ class UpiShareService {
 }
 
 final upiShareServiceProvider = Provider<UpiShareService>((ref) {
-  final service = UpiShareService()..initialize();
+  final lockGuard = ref.watch(appLockGuardProvider);
+  final service = UpiShareService(lockGuard: lockGuard)..initialize();
   ref.onDispose(service.dispose);
   return service;
 });

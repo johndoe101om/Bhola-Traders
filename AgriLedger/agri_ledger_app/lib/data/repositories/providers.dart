@@ -1,5 +1,6 @@
 // lib/data/repositories/providers.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../services/biometric_auth_service.dart';
 import '../local/local_database.dart';
 import '../models/employee_models.dart';
 import '../remote/api_service.dart';
@@ -106,9 +107,28 @@ final totalOutstandingBagsProvider = FutureProvider<int>((ref) {
   return ref.watch(appRepositoryProvider).getTotalOutstandingBags();
 });
 
-// ── AUTH ─────────────────────────────────────────────────────────────
+// ── AUTH & APP LOCK ──────────────────────────────────────────────────
 
 final isAuthenticatedProvider = StateProvider<bool>((ref) => false);
+
+final isAppOverlayLockedProvider = StateProvider<bool>((ref) => false);
+
+final biometricAuthServiceProvider = Provider<BiometricAuthService>(
+  (ref) => LocalBiometricAuthService(guard: ref.watch(appLockGuardProvider)),
+);
+
+final biometricAvailabilityProvider =
+    FutureProvider<BiometricAvailability>((ref) {
+  return ref.watch(biometricAuthServiceProvider).checkAvailability();
+});
+
+final biometricLockEnabledProvider = FutureProvider<bool>((ref) {
+  return ref.watch(appLockPreferencesProvider).isBiometricEnabled();
+});
+
+final appLockTimeoutProvider = FutureProvider<AppLockTimeout>((ref) {
+  return ref.watch(appLockPreferencesProvider).getLockTimeout();
+});
 
 // ── EMPLOYEES ────────────────────────────────────────────────────────
 

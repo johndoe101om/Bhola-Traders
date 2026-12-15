@@ -7,6 +7,7 @@ import '../../../core/utils/app_utils.dart';
 import '../../../core/sync/sync_providers.dart';
 
 import '../../../data/repositories/providers.dart';
+import '../../../services/biometric_auth_service.dart';
 import '../../receipts/screens/printer_setup_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -108,6 +109,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _changePinDialog(context),
           ),
+          const _BiometricSecuritySection(),
 
           // ── DATA ──────────────────────────────────────────────────
           const _SectionHeader('डेटा / Data'),
@@ -282,7 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   }
                   return;
                 }
-                if (newCtrl.text.length != 4) {
+                if (!PinValidator.isValid(newCtrl.text)) {
                   if (dialogCtx.mounted) {
                     showError(dialogCtx,
                         'PIN must be 4 digits / PIN 4 अंकों का होना चाहिए');
@@ -610,6 +612,173 @@ class _ClearSyncQueueTile extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+// ── BIOMETRIC & MOBILE APP LOCK SECTION ──────────────────────────────
+
+class _BiometricSecuritySection extends ConsumerWidget {
+  const _BiometricSecuritySection();
+
+  Future<void> _toggleFingerprint(
+    BuildContext context,
+    WidgetRef ref,
+    BiometricAvailability availability,
+    bool enable,
+  ) async {
+    if (enable && availability != BiometricAvailability.available) {
+      final msg = availability == BiometricAvailability.notEnrolled
+          ? 'फ़ोन की सेटिंग में पहले फिंगरप्रिंट जोड़ें / Enroll fingerprint in device Settings first'
+          : 'इस डिवाइस पर फिंगरप्रिंट उपलब्ध नहीं है / Biometrics unsupported';
+      showError(context, msg);
+      return;
+    }
+
+    if (enable) {
+      final res = await ref.read(biometricAuthServiceProvider).authenticate(
+            localizedReason: 'फिंगरप्रिंट अनलॉक चालू करने की पुष्टि करें',
+            biometricOnly: true,
+          );
+      if (!context.mounted) return;
+      if (!res.succeeded) {
+        if (res.message != null) showError(context, res.message!);
+        return;
+      }
+    }
+
+    await ref.read(appLockPreferencesProvider).setBiometricEnabled(enable);
+    ref.invalidate(biometricLockEnabledProvider);
+    if (!context.mounted) return;
+    showSuccess(
+      context,
+      enable
+          ? 'फिंगरप्रिंट अनलॉक चालू हो गया / Fingerprint unlock enabled'
+          : 'फिंगरप्रिंट अनलॉक बंद हो गया / Fingerprint unlock disabled',
+    );
+  }
+
+  Future<void> _pickTimeout(
+    BuildContext context,
+    WidgetRef ref,
+    AppLockTimeout current,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: Text(
+                  'मोबाइल ऐप लॉक समय / Auto-Lock Timing',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Divider(height: 1),
+              for (final option in AppLockTimeout.values)
+                ListTile(
+                  leading: Icon(
+                    option == current
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: option == current
+                        ? AppTheme.primary
+                        : AppTheme.textSecondary,
+                  ),
+                  title: Text(option.label,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(option.description,
+                      style: const TextStyle(fontSize: 12.5)),
+                  onTap: () async {
+                    await ref
+                        .read(appLockPreferencesProvider)
+                        .setLockTimeout(option);
+                    ref.invalidate(appLockTimeoutProvider);
+                    if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _biometricSubtitle(BiometricAvailability availability, bool enabled) {
+    return switch (availability) {
+      BiometricAvailability.available => enabled
+          ? 'चालू — हर बार पासवर्ड नहीं डालना पड़ेगा / Enabled'
+          : 'बंद — केवल 4-अंकों का PIN उपयोग होगा / Disabled',
+      BiometricAvailability.notEnrolled =>
+        'फ़ोन में पहले फिंगरप्रिंट जोड़ें / Enroll fingerprint in Settings',
+      BiometricAvailability.unsupported =>
+        'इस डिवाइस पर उपलब्ध नहीं / Not available on this device',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final availability = ref.watch(biometricAvailabilityProvider).valueOrNull ??
+        BiometricAvailability.unsupported;
+    final bioEnabled =
+        ref.watch(biometricLockEnabledProvider).valueOrNull ?? true;
+    final lockTimeout = ref.watch(appLockTimeoutProvider).valueOrNull ??
+        AppLockTimeout.immediate;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          secondary: const Icon(
+            Icons.fingerprint_rounded,
+            color: AppTheme.primary,
+            size: 28,
+          ),
+          activeThumbColor: AppTheme.primary,
+          title: const Text(
+            'फिंगरप्रिंट अनलॉक / Fingerprint Unlock',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(_biometricSubtitle(availability, bioEnabled)),
+          value: availability == BiometricAvailability.available && bioEnabled,
+          onChanged: (val) =>
+              _toggleFingerprint(context, ref, availability, val),
+        ),
+        ListTile(
+          leading: const Icon(Icons.timer_outlined, color: AppTheme.primary),
+          title: const Text(
+            'ऑटो ऐप लॉक / Auto-Lock App',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(lockTimeout.label),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => _pickTimeout(context, ref, lockTimeout),
+        ),
+        ListTile(
+          leading:
+              const Icon(Icons.phonelink_lock_rounded, color: AppTheme.primary),
+          title: const Text(
+            'अभी लॉक करें / Lock App Now',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          subtitle: const Text('फ़ोन की तरह तुरंत लॉक स्क्रीन दिखाएं'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            if (ref.read(isAuthenticatedProvider)) {
+              ref.read(isAppOverlayLockedProvider.notifier).state = true;
+            }
+          },
+        ),
+      ],
     );
   }
 }

@@ -7,7 +7,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'data/repositories/providers.dart';
 import 'features/auth/screens/pin_screen.dart';
+import 'services/biometric_auth_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +18,8 @@ void main() async {
   try {
     await dotenv.load(fileName: ".env");
   } catch (e) {
-    debugPrint('[Main] Note: .env file not loaded ($e), using default constants');
+    debugPrint(
+        '[Main] Note: .env file not loaded ($e), using default constants');
   }
 
   // Initialize Supabase with env or AppConstants fallback
@@ -51,16 +54,99 @@ void main() async {
   runApp(const ProviderScope(child: BholaTradersApp()));
 }
 
-class BholaTradersApp extends ConsumerWidget {
+class BholaTradersApp extends ConsumerStatefulWidget {
   const BholaTradersApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BholaTradersApp> createState() => _BholaTradersAppState();
+}
+
+class _BholaTradersAppState extends ConsumerState<BholaTradersApp>
+    with WidgetsBindingObserver {
+  AppLockTimeout _lockTimeout = AppLockTimeout.immediate;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadInitialLockTimeout();
+  }
+
+  Future<void> _loadInitialLockTimeout() async {
+    final timeout = await ref.read(appLockPreferencesProvider).getLockTimeout();
+    if (mounted) _lockTimeout = timeout;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final isAuthenticated = ref.read(isAuthenticatedProvider);
+    if (!isAuthenticated) return;
+
+    final guard = ref.read(appLockGuardProvider);
+    if (state == AppLifecycleState.paused) {
+      if (guard.shouldLockImmediatelyOnPause(_lockTimeout)) {
+        guard.clearPaused();
+        ref.read(isAppOverlayLockedProvider.notifier).state = true;
+      } else {
+        guard.recordPaused();
+      }
+      return;
+    }
+
+    if (state == AppLifecycleState.resumed) {
+      if (ref.read(isAppOverlayLockedProvider)) {
+        guard.clearPaused();
+        return;
+      }
+      if (guard.shouldLockOnResume(timeout: _lockTimeout)) {
+        ref.read(isAppOverlayLockedProvider.notifier).state = true;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AppLockTimeout>>(appLockTimeoutProvider, (_, next) {
+      if (next.hasValue && next.value != null) {
+        _lockTimeout = next.value!;
+      }
+    });
+
+    final isAuthenticated = ref.watch(isAuthenticatedProvider);
+    final isOverlayLocked = ref.watch(isAppOverlayLockedProvider);
+
     return MaterialApp(
       title: 'Bhola Traders',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const _StartupRouter(),
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        if (!isAuthenticated || !isOverlayLocked) return child;
+        return Stack(
+          children: [
+            child,
+            Positioned.fill(
+              child: PopScope(
+                canPop: false,
+                child: PinScreen(
+                  key: const ValueKey('app_lock_overlay'),
+                  subtitle: 'ऐप लॉक / App Locked — अनलॉक करें',
+                  onUnlocked: () {
+                    ref.read(isAppOverlayLockedProvider.notifier).state = false;
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
