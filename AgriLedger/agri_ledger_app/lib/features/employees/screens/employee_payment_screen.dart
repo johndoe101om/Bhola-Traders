@@ -101,6 +101,11 @@ class _EmployeePaymentScreenState extends ConsumerState<EmployeePaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final employeesAsync = ref.watch(employeesStreamProvider(''));
+    final initialEmp = widget.initialEmployeeId != null
+        ? ref
+            .watch(employeeByIdStreamProvider(widget.initialEmployeeId!))
+            .valueOrNull
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -135,10 +140,19 @@ class _EmployeePaymentScreenState extends ConsumerState<EmployeePaymentScreen> {
             const SizedBox(height: 6),
             employeesAsync.when(
               data: (employees) {
-                if (employees.isEmpty) {
+                final allSelectable = [...employees];
+                if (initialEmp != null &&
+                    !allSelectable.any((e) => e.id == initialEmp.id)) {
+                  allSelectable.add(initialEmp);
+                }
+                if (allSelectable.isEmpty) {
                   return const Text(
                       'कोई सक्रिय कर्मचारी नहीं है / No active employees');
                 }
+                final dropdownValue =
+                    allSelectable.any((e) => e.id == _selectedEmployeeId)
+                        ? _selectedEmployeeId
+                        : null;
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
@@ -148,10 +162,10 @@ class _EmployeePaymentScreenState extends ConsumerState<EmployeePaymentScreen> {
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
-                      value: _selectedEmployeeId,
+                      value: dropdownValue,
                       isExpanded: true,
                       hint: const Text('कर्मचारी चुनें...'),
-                      items: employees
+                      items: allSelectable
                           .map((e) => DropdownMenuItem(
                                 value: e.id,
                                 child: Row(
@@ -172,7 +186,10 @@ class _EmployeePaymentScreenState extends ConsumerState<EmployeePaymentScreen> {
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
-                                        child: Text(e.name,
+                                        child: Text(
+                                            e.isActive
+                                                ? e.name
+                                                : '${e.name} (काम छोड़ा)',
                                             style: const TextStyle(
                                                 fontWeight: FontWeight.w600))),
                                     Text(

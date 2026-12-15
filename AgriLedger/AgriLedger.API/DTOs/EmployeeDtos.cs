@@ -84,6 +84,30 @@ public class UpdateEmployeeRequest
 
     [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
     public string? Notes { get; set; }
+
+    public bool? IsActive { get; set; }
+
+    public DateOnly? LeftDate { get; set; }
+
+    [StringLength(500, ErrorMessage = "LeaveReason cannot exceed 500 characters")]
+    public string? LeaveReason { get; set; }
+}
+
+public class MarkEmployeeLeftRequest
+{
+    public DateOnly? LeftDate { get; set; }
+
+    [StringLength(500, ErrorMessage = "LeaveReason cannot exceed 500 characters")]
+    public string? LeaveReason { get; set; }
+}
+
+public class RejoinEmployeeRequest
+{
+    [Range(0, 1000000, ErrorMessage = "DailyWageRate must be between 0 and 1,000,000")]
+    public decimal? DailyWageRate { get; set; }
+
+    [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
+    public string? Notes { get; set; }
 }
 
 public class EmployeeListItem
@@ -96,6 +120,9 @@ public class EmployeeListItem
     public string EmployeeType { get; set; } = "";
     public string? TeamGroup { get; set; }
     public DateOnly JoiningDate { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateOnly? LeftDate { get; set; }
+    public string? LeaveReason { get; set; }
     public decimal DaysPresent { get; set; }
     public decimal TotalPaid { get; set; }
     public decimal Balance { get; set; }
@@ -114,6 +141,8 @@ public class EmployeeDetail
     public string EmployeeType { get; set; } = "";
     public string? TeamGroup { get; set; }
     public bool IsActive { get; set; }
+    public DateOnly? LeftDate { get; set; }
+    public string? LeaveReason { get; set; }
     public string? EmergencyContact { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }

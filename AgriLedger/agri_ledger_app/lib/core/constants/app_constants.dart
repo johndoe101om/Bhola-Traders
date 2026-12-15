@@ -150,4 +150,29 @@ class AppConstants {
     'SUPABASE_ANON_KEY',
     defaultValue: 'sb_publishable_-nhZTWlt7wMb3ytl1d03Sw_rA_W1ZgG',
   );
+
+  // ── BANK PAYMENTS & BENEFICIARIES ────────────────────────────
+  static const List<String> bankPaymentStatuses = ['pending', 'done'];
+  static const List<String> bankPaymentChannels = [
+    'upi',
+    'neft',
+    'rtgs',
+    'imps',
+    'bank_transfer',
+    'cash',
+  ];
+
+  static const Map<String, String> bankPaymentStatusLabels = {
+    'pending': 'बाकी / Pending',
+    'done': 'पूरा / Done',
+  };
+
+  static const Map<String, String> bankPaymentChannelLabels = {
+    'upi': 'UPI',
+    'neft': 'NEFT',
+    'rtgs': 'RTGS',
+    'imps': 'IMPS',
+    'bank_transfer': 'Bank Transfer',
+    'cash': 'नकद / Cash',
+  };
 }

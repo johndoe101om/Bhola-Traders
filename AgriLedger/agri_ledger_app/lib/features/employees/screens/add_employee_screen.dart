@@ -31,9 +31,11 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
   final _teamCtrl = TextEditingController();
   final _emergencyCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
+  final _leaveReasonCtrl = TextEditingController();
 
   String _selectedType = 'labour';
   DateTime _joiningDate = DateTime.now();
+  DateTime _leftDate = DateTime.now();
   bool _isActive = true;
   bool _saving = false;
 
@@ -55,6 +57,10 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
       _selectedType = e.employeeType;
       _joiningDate = DateTime.tryParse(e.joiningDate) ?? DateTime.now();
       _isActive = e.isActive;
+      _leftDate = e.leftDate != null
+          ? (DateTime.tryParse(e.leftDate!) ?? DateTime.now())
+          : DateTime.now();
+      _leaveReasonCtrl.text = e.leaveReason ?? '';
     } else if (widget.employee != null) {
       final e = widget.employee!;
       _nameCtrl.text = e.name;
@@ -70,6 +76,8 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
       _selectedType = e.employeeType;
       _joiningDate = e.joiningDate;
       _isActive = e.isActive;
+      _leftDate = e.leftDate ?? DateTime.now();
+      _leaveReasonCtrl.text = e.leaveReason ?? '';
     }
   }
 
@@ -84,6 +92,7 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
     _teamCtrl.dispose();
     _emergencyCtrl.dispose();
     _notesCtrl.dispose();
+    _leaveReasonCtrl.dispose();
     super.dispose();
   }
 
@@ -118,10 +127,16 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
               : _emergencyCtrl.text.trim(),
           notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
           isActive: _isActive,
+          leftDate: _isActive ? null : _leftDate,
+          leaveReason: _isActive
+              ? null
+              : (_leaveReasonCtrl.text.trim().isEmpty
+                  ? null
+                  : _leaveReasonCtrl.text.trim()),
         );
         if (mounted) {
           showSuccess(context, 'कर्मचारी अपडेट हो गया / Employee updated');
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       } else {
         await repo.createEmployee(
@@ -146,11 +161,14 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
         );
         if (mounted) {
           showSuccess(context, 'नया कर्मचारी जुड़ गया / Employee added');
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       }
     } catch (e) {
-      if (mounted) showError(context, 'त्रुटि / Error: $e');
+      debugPrint('[AddEmployee] Save error: $e');
+      if (mounted) {
+        showError(context, 'सेव करने में त्रुटि / Could not save employee');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -190,9 +208,16 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
               labelText: 'नाम / Full Name *',
               hintText: 'e.g. Ramesh Kumar',
               prefixIcon: const Icon(Icons.person_rounded),
-              validator: (v) => v == null || v.trim().isEmpty
-                  ? 'नाम आवश्यक है / Name is required'
-                  : null,
+              validator: (v) {
+                final trimmed = v?.trim() ?? '';
+                if (trimmed.isEmpty) {
+                  return 'नाम आवश्यक है / Name is required';
+                }
+                if (trimmed.length > 200) {
+                  return 'नाम 200 अक्षरों से कम रखें / Max 200 chars';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
             const Text('स्टाफ टाइप / Employee Type *',
@@ -208,7 +233,9 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
                 return ChoiceChip(
                   label: Text(AppConstants.employeeTypeLabels[t] ?? t),
                   selected: selected,
-                  onSelected: (b) => setState(() => _selectedType = t),
+                  onSelected: (b) {
+                    if (b) setState(() => _selectedType = t);
+                  },
                   selectedColor: AppTheme.primary.withOpacity(0.2),
                 );
               }).toList(),
@@ -224,6 +251,13 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
                     labelText: 'मोबाइल / Phone',
                     hintText: '10-digit number',
                     prefixIcon: const Icon(Icons.phone_rounded),
+                    validator: (v) {
+                      final trimmed = v?.trim() ?? '';
+                      if (trimmed.length > 15) {
+                        return 'अधिकतम 15 अंक / Max 15 chars';
+                      }
+                      return null;
+                    },
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -235,8 +269,15 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
                     labelText: 'दैनिक वेतन (₹) / Daily Rate *',
                     hintText: 'e.g. 400',
                     prefixIcon: const Icon(Icons.currency_rupee_rounded),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'वेतन आवश्यक है' : null,
+                    validator: (v) {
+                      final trimmed = v?.trim() ?? '';
+                      if (trimmed.isEmpty) return 'वेतन आवश्यक है';
+                      final parsed = double.tryParse(trimmed);
+                      if (parsed == null || parsed < 0) {
+                        return 'सही वेतन दर्ज करें';
+                      }
+                      return null;
+                    },
                   ),
                 ),
               ],
@@ -248,6 +289,13 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
               labelText: 'ईमेल / Email (वैकल्पिक)',
               hintText: 'notification@example.com',
               prefixIcon: const Icon(Icons.email_rounded),
+              validator: (v) {
+                final trimmed = v?.trim() ?? '';
+                if (trimmed.length > 200) {
+                  return 'अधिकतम 200 अक्षर / Max 200 chars';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
             Row(
@@ -258,6 +306,12 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
                     labelText: 'टीम/ग्रुप / Team or Group',
                     hintText: 'e.g. Warehouse, Field',
                     prefixIcon: const Icon(Icons.group_rounded),
+                    validator: (v) {
+                      if ((v?.trim().length ?? 0) > 100) {
+                        return 'अधिकतम 100 अक्षर / Max 100 chars';
+                      }
+                      return null;
+                    },
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -269,6 +323,13 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
                     labelText: 'आधार नं. / Aadhaar No.',
                     hintText: '12-digit',
                     prefixIcon: const Icon(Icons.badge_rounded),
+                    validator: (v) {
+                      final trimmed = v?.trim() ?? '';
+                      if (trimmed.length > 12) {
+                        return 'अधिकतम 12 अंक / Max 12 digits';
+                      }
+                      return null;
+                    },
                   ),
                 ),
               ],
@@ -310,6 +371,68 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
               hintText: 'कोई विशेष टिप्पणी या जानकारी',
               maxLines: 2,
             ),
+            if (isEdit) ...[
+              const SizedBox(height: 16),
+              const Text('कार्य स्थिति / Employment Status',
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: AppTheme.textSecondary)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('सक्रिय / Active'),
+                    selected: _isActive,
+                    selectedColor: AppTheme.moneyIn.withOpacity(0.2),
+                    onSelected: (b) {
+                      if (b) setState(() => _isActive = true);
+                    },
+                  ),
+                  ChoiceChip(
+                    label: const Text('काम छोड़ा / Left Job'),
+                    selected: !_isActive,
+                    selectedColor: Colors.orange.shade100,
+                    onSelected: (b) {
+                      if (b) setState(() => _isActive = false);
+                    },
+                  ),
+                ],
+              ),
+              if (!_isActive) ...[
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: BorderSide(color: Colors.orange.shade300)),
+                  leading: Icon(Icons.event_busy_rounded,
+                      color: Colors.orange.shade800),
+                  title: const Text('काम छोड़ने की तारीख / Left Date'),
+                  subtitle: Text(
+                      '${_leftDate.day}/${_leftDate.month}/${_leftDate.year}'),
+                  trailing: const Icon(Icons.arrow_drop_down),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _leftDate,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now().add(const Duration(days: 30)),
+                    );
+                    if (picked != null) setState(() => _leftDate = picked);
+                  },
+                ),
+                const SizedBox(height: 12),
+                VoiceReasonField(
+                  controller: _leaveReasonCtrl,
+                  labelText: 'काम छोड़ने का कारण / Leave Reason',
+                  hintText: 'जैसे: गाँव चले गए, दूसरी जगह काम...',
+                  maxLines: 2,
+                ),
+              ],
+            ],
             const SizedBox(height: 24),
             ElevatedButton(
               style: ElevatedButton.styleFrom(

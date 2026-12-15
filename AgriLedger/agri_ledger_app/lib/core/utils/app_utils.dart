@@ -22,6 +22,11 @@ String formatRupees(double amount) => _rupeeFormat.format(amount);
 String formatKg(double kg) => '${_kgFormat.format(kg)} kg';
 String formatDate(DateTime date) => _dateFormat.format(date);
 String formatDateShort(DateTime date) => _shortDateFormat.format(date);
+String formatDateYmd(String ymd) {
+  final dt = tryParseDateTime(ymd);
+  return dt != null ? _dateFormat.format(dt) : ymd;
+}
+
 String formatDateTime(DateTime date) => _dateTimeFormat.format(date);
 String formatTime(DateTime date) => _timeFormat.format(date);
 

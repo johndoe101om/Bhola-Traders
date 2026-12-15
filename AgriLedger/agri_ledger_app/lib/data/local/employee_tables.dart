@@ -15,6 +15,10 @@ class EmployeesTable extends Table {
       text().withLength(max: 30).withDefault(const Constant('labour'))();
   TextColumn get teamGroup => text().withLength(max: 100).nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  TextColumn get leftDate =>
+      text().withLength(max: 10).nullable()(); // YYYY-MM-DD
+  TextColumn get leaveReason => text().withLength(max: 500).nullable()();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
   TextColumn get emergencyContact => text().withLength(max: 15).nullable()();
   TextColumn get notes => text().nullable()();
   TextColumn get createdAt => text()();

@@ -49,7 +49,7 @@ class _VoiceReasonFieldState extends State<VoiceReasonField>
       _animCtrl.stop();
       _animCtrl.reset();
     }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   void _toggleListening() {

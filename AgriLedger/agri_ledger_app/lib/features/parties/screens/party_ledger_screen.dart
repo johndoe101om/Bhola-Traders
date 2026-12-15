@@ -12,6 +12,7 @@ import '../../bags/screens/bag_entry_screen.dart';
 import '../../receipts/screens/printer_setup_screen.dart';
 import '../../receipts/widgets/print_action_sheet.dart';
 import '../../../services/printing/print_service.dart';
+import 'add_party_screen.dart';
 
 class PartyLedgerScreen extends ConsumerStatefulWidget {
   final String partyId;
@@ -24,8 +25,6 @@ class PartyLedgerScreen extends ConsumerStatefulWidget {
 class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabs;
-  PartiesTableData? _party;
-  bool _loading = true;
 
   @override
   void initState() {
@@ -34,22 +33,10 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
     _tabs.addListener(() {
       if (mounted) setState(() {}); // Rebuild for FAB changes
     });
-    _loadParty();
   }
 
-  Future<void> _loadParty() async {
-    final repo = ref.read(appRepositoryProvider);
-    final p = await repo.getPartyById(widget.partyId);
-    if (mounted) {
-      setState(() {
-        _party = p;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _exportLedgerPdf(BuildContext context) async {
-    if (_party == null) return;
+  Future<void> _exportLedgerPdf(
+      BuildContext context, PartiesTableData party) async {
     final repo = ref.read(appRepositoryProvider);
     final txns = await repo.getTransactions(partyId: widget.partyId);
     final bags = await repo.getBagMovements(widget.partyId);
@@ -63,7 +50,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
     if (context.mounted) {
       await svc.printPartyLedger(
         context: context,
-        party: _party!,
+        party: party,
         transactions: txns,
         bagMovements: bags,
         balance: balance,
@@ -81,13 +68,23 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    if (_party == null) {
-      return const Scaffold(body: Center(child: Text('Party not found')));
-    }
+    final partyAsync = ref.watch(partyByIdStreamProvider(widget.partyId));
 
+    return partyAsync.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) =>
+          Scaffold(body: Center(child: Text('Error loading party: $e'))),
+      data: (party) {
+        if (party == null) {
+          return const Scaffold(body: Center(child: Text('Party not found')));
+        }
+        return _buildContent(context, party);
+      },
+    );
+  }
+
+  Widget _buildContent(BuildContext context, PartiesTableData party) {
     final balanceAsync = ref.watch(partyBalanceProvider(widget.partyId));
     final bagsAsync = ref.watch(partyBagsProvider(widget.partyId));
 
@@ -99,12 +96,20 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_party!.name),
+        title: Text(party.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_rounded, color: Colors.white),
+            tooltip: 'पार्टी एडिट करें / Edit Party',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AddPartyScreen(party: party)),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
             tooltip: 'Export Ledger PDF',
-            onPressed: () => _exportLedgerPdf(context),
+            onPressed: () => _exportLedgerPdf(context, party),
           ),
           IconButton(
             icon: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
@@ -136,8 +141,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    EntryScreen(preselectedPartyId: widget.partyId),
+                builder: (_) => EntryScreen(preselectedPartyId: widget.partyId),
               ),
             ).then((_) {
               ref.invalidate(partyBalanceProvider(widget.partyId));
@@ -147,8 +151,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    BagEntryScreen(partyId: widget.partyId),
+                builder: (_) => BagEntryScreen(partyId: widget.partyId),
               ),
             ).then((_) {
               ref.invalidate(partyBagsProvider(widget.partyId));
@@ -158,7 +161,9 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
         backgroundColor: AppTheme.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
         label: Text(
-          _tabs.index == 0 ? 'नई एंट्री / New Entry' : 'बोरी एंट्री / Bag Entry',
+          _tabs.index == 0
+              ? 'नई एंट्री / New Entry'
+              : 'बोरी एंट्री / Bag Entry',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 15,
@@ -177,26 +182,26 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_party!.village != null)
+                      if (party.village != null)
                         Row(children: [
                           const Icon(Icons.location_on_rounded,
                               size: 16, color: AppTheme.textSecondary),
                           const SizedBox(width: 4),
                           Expanded(
-                            child: Text(_party!.village!,
+                            child: Text(party.village!,
                                 style: const TextStyle(
                                     fontSize: 15,
                                     color: AppTheme.textSecondary),
                                 overflow: TextOverflow.ellipsis),
                           ),
                         ]),
-                      if (_party!.phone != null)
+                      if (party.phone != null)
                         Row(children: [
                           const Icon(Icons.phone_rounded,
                               size: 16, color: AppTheme.textSecondary),
                           const SizedBox(width: 4),
                           Expanded(
-                            child: Text(_party!.phone!,
+                            child: Text(party.phone!,
                                 style: const TextStyle(
                                     fontSize: 15,
                                     color: AppTheme.textSecondary),
@@ -212,7 +217,7 @@ class _PartyLedgerScreenState extends ConsumerState<PartyLedgerScreen>
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          AppConstants.partyTypeLabels[_party!.partyType]
+                          AppConstants.partyTypeLabels[party.partyType]
                                   ?.split('\n')
                                   .last ??
                               '',
@@ -282,15 +287,12 @@ class _TransactionsList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final repo = ref.watch(appRepositoryProvider);
+    final txnsAsync = ref.watch(partyTransactionsStreamProvider(partyId));
 
-    return FutureBuilder<List<TransactionsTableData>>(
-      future: repo.getTransactions(partyId: partyId),
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final txns = snap.data ?? [];
+    return txnsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Error loading transactions: $e')),
+      data: (txns) {
         if (txns.isEmpty) {
           return const Center(
             child: Text('कोई लेन-देन नहीं\nNo transactions yet',
@@ -571,15 +573,12 @@ class _BagsList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final repo = ref.watch(appRepositoryProvider);
+    final bagsAsync = ref.watch(partyBagMovementsStreamProvider(partyId));
 
-    return FutureBuilder<List<BagMovementsTableData>>(
-      future: repo.getBagMovements(partyId),
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final bags = snap.data ?? [];
+    return bagsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Error loading bags: $e')),
+      data: (bags) {
         if (bags.isEmpty) {
           return const Center(
             child: Text('कोई बोरी एंट्री नहीं\nNo bag entries yet',
@@ -599,12 +598,12 @@ class _BagsList extends ConsumerWidget {
   }
 }
 
-class _BagTile extends StatelessWidget {
+class _BagTile extends ConsumerWidget {
   final BagMovementsTableData bag;
   const _BagTile({required this.bag});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isGiven = bag.movement == 'given';
     final color = isGiven ? AppTheme.moneyOut : AppTheme.moneyIn;
     final date = DateTime.tryParse(bag.entryDate) ?? DateTime.now();
@@ -657,7 +656,10 @@ class _BagTile extends StatelessWidget {
         context,
         MaterialPageRoute(
             builder: (_) => BagEntryScreen(partyId: bag.partyId, bag: bag)),
-      ),
+      ).then((_) {
+        ref.invalidate(partyBagsProvider(bag.partyId));
+        ref.invalidate(totalOutstandingBagsProvider);
+      }),
     );
   }
 }

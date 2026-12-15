@@ -15,6 +15,9 @@ public class Employee
     public string EmployeeType { get; set; } = string.Empty;
     public string? TeamGroup { get; set; }
     public bool IsActive { get; set; } = true;
+    public DateOnly? LeftDate { get; set; }
+    public string? LeaveReason { get; set; }
+    public bool IsDeleted { get; set; } = false;
     public string? EmergencyContact { get; set; }
     public string? Notes { get; set; }
 

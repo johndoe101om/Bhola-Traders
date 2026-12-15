@@ -493,7 +493,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   String _formatTxnTimestamp(String isoStr) {
     final dt = DateTime.tryParse(isoStr);
     if (dt == null) return isoStr;
-    return formatDateTime(dt);
+    return formatDateTime(dt.toLocal());
   }
 }
 
@@ -588,7 +588,8 @@ class _CommoditySelector extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 width: 95,
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                 decoration: BoxDecoration(
                   color: isSelected ? AppTheme.primary : Colors.white,
                   border: Border.all(
@@ -630,8 +631,9 @@ class _CommoditySelector extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        color:
-                            isSelected ? Colors.white70 : AppTheme.textSecondary,
+                        color: isSelected
+                            ? Colors.white70
+                            : AppTheme.textSecondary,
                       ),
                     ),
                   ],

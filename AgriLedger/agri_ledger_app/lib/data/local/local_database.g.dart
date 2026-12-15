@@ -2330,6 +2330,32 @@ class $EmployeesTableTable extends EmployeesTable
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
       defaultValue: const Constant(true));
+  static const VerificationMeta _leftDateMeta =
+      const VerificationMeta('leftDate');
+  @override
+  late final GeneratedColumn<String> leftDate = GeneratedColumn<String>(
+      'left_date', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 10),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _leaveReasonMeta =
+      const VerificationMeta('leaveReason');
+  @override
+  late final GeneratedColumn<String> leaveReason = GeneratedColumn<String>(
+      'leave_reason', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 500),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _emergencyContactMeta =
       const VerificationMeta('emergencyContact');
   @override
@@ -2374,6 +2400,9 @@ class $EmployeesTableTable extends EmployeesTable
         employeeType,
         teamGroup,
         isActive,
+        leftDate,
+        leaveReason,
+        isDeleted,
         emergencyContact,
         notes,
         createdAt,
@@ -2447,6 +2476,20 @@ class $EmployeesTableTable extends EmployeesTable
       context.handle(_isActiveMeta,
           isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
     }
+    if (data.containsKey('left_date')) {
+      context.handle(_leftDateMeta,
+          leftDate.isAcceptableOrUnknown(data['left_date']!, _leftDateMeta));
+    }
+    if (data.containsKey('leave_reason')) {
+      context.handle(
+          _leaveReasonMeta,
+          leaveReason.isAcceptableOrUnknown(
+              data['leave_reason']!, _leaveReasonMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
     if (data.containsKey('emergency_contact')) {
       context.handle(
           _emergencyContactMeta,
@@ -2504,6 +2547,12 @@ class $EmployeesTableTable extends EmployeesTable
           .read(DriftSqlType.string, data['${effectivePrefix}team_group']),
       isActive: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      leftDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}left_date']),
+      leaveReason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}leave_reason']),
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
       emergencyContact: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}emergency_contact']),
       notes: attachedDatabase.typeMapping
@@ -2536,6 +2585,9 @@ class EmployeesTableData extends DataClass
   final String employeeType;
   final String? teamGroup;
   final bool isActive;
+  final String? leftDate;
+  final String? leaveReason;
+  final bool isDeleted;
   final String? emergencyContact;
   final String? notes;
   final String createdAt;
@@ -2553,6 +2605,9 @@ class EmployeesTableData extends DataClass
       required this.employeeType,
       this.teamGroup,
       required this.isActive,
+      this.leftDate,
+      this.leaveReason,
+      required this.isDeleted,
       this.emergencyContact,
       this.notes,
       required this.createdAt,
@@ -2582,6 +2637,13 @@ class EmployeesTableData extends DataClass
       map['team_group'] = Variable<String>(teamGroup);
     }
     map['is_active'] = Variable<bool>(isActive);
+    if (!nullToAbsent || leftDate != null) {
+      map['left_date'] = Variable<String>(leftDate);
+    }
+    if (!nullToAbsent || leaveReason != null) {
+      map['leave_reason'] = Variable<String>(leaveReason);
+    }
+    map['is_deleted'] = Variable<bool>(isDeleted);
     if (!nullToAbsent || emergencyContact != null) {
       map['emergency_contact'] = Variable<String>(emergencyContact);
     }
@@ -2617,6 +2679,13 @@ class EmployeesTableData extends DataClass
           ? const Value.absent()
           : Value(teamGroup),
       isActive: Value(isActive),
+      leftDate: leftDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(leftDate),
+      leaveReason: leaveReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(leaveReason),
+      isDeleted: Value(isDeleted),
       emergencyContact: emergencyContact == null && nullToAbsent
           ? const Value.absent()
           : Value(emergencyContact),
@@ -2645,6 +2714,9 @@ class EmployeesTableData extends DataClass
       employeeType: serializer.fromJson<String>(json['employeeType']),
       teamGroup: serializer.fromJson<String?>(json['teamGroup']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      leftDate: serializer.fromJson<String?>(json['leftDate']),
+      leaveReason: serializer.fromJson<String?>(json['leaveReason']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       emergencyContact: serializer.fromJson<String?>(json['emergencyContact']),
       notes: serializer.fromJson<String?>(json['notes']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
@@ -2667,6 +2739,9 @@ class EmployeesTableData extends DataClass
       'employeeType': serializer.toJson<String>(employeeType),
       'teamGroup': serializer.toJson<String?>(teamGroup),
       'isActive': serializer.toJson<bool>(isActive),
+      'leftDate': serializer.toJson<String?>(leftDate),
+      'leaveReason': serializer.toJson<String?>(leaveReason),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
       'emergencyContact': serializer.toJson<String?>(emergencyContact),
       'notes': serializer.toJson<String?>(notes),
       'createdAt': serializer.toJson<String>(createdAt),
@@ -2687,6 +2762,9 @@ class EmployeesTableData extends DataClass
           String? employeeType,
           Value<String?> teamGroup = const Value.absent(),
           bool? isActive,
+          Value<String?> leftDate = const Value.absent(),
+          Value<String?> leaveReason = const Value.absent(),
+          bool? isDeleted,
           Value<String?> emergencyContact = const Value.absent(),
           Value<String?> notes = const Value.absent(),
           String? createdAt,
@@ -2705,6 +2783,9 @@ class EmployeesTableData extends DataClass
         employeeType: employeeType ?? this.employeeType,
         teamGroup: teamGroup.present ? teamGroup.value : this.teamGroup,
         isActive: isActive ?? this.isActive,
+        leftDate: leftDate.present ? leftDate.value : this.leftDate,
+        leaveReason: leaveReason.present ? leaveReason.value : this.leaveReason,
+        isDeleted: isDeleted ?? this.isDeleted,
         emergencyContact: emergencyContact.present
             ? emergencyContact.value
             : this.emergencyContact,
@@ -2733,6 +2814,10 @@ class EmployeesTableData extends DataClass
           : this.employeeType,
       teamGroup: data.teamGroup.present ? data.teamGroup.value : this.teamGroup,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      leftDate: data.leftDate.present ? data.leftDate.value : this.leftDate,
+      leaveReason:
+          data.leaveReason.present ? data.leaveReason.value : this.leaveReason,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
       emergencyContact: data.emergencyContact.present
           ? data.emergencyContact.value
           : this.emergencyContact,
@@ -2757,6 +2842,9 @@ class EmployeesTableData extends DataClass
           ..write('employeeType: $employeeType, ')
           ..write('teamGroup: $teamGroup, ')
           ..write('isActive: $isActive, ')
+          ..write('leftDate: $leftDate, ')
+          ..write('leaveReason: $leaveReason, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('emergencyContact: $emergencyContact, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
@@ -2779,6 +2867,9 @@ class EmployeesTableData extends DataClass
       employeeType,
       teamGroup,
       isActive,
+      leftDate,
+      leaveReason,
+      isDeleted,
       emergencyContact,
       notes,
       createdAt,
@@ -2799,6 +2890,9 @@ class EmployeesTableData extends DataClass
           other.employeeType == this.employeeType &&
           other.teamGroup == this.teamGroup &&
           other.isActive == this.isActive &&
+          other.leftDate == this.leftDate &&
+          other.leaveReason == this.leaveReason &&
+          other.isDeleted == this.isDeleted &&
           other.emergencyContact == this.emergencyContact &&
           other.notes == this.notes &&
           other.createdAt == this.createdAt &&
@@ -2818,6 +2912,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
   final Value<String> employeeType;
   final Value<String?> teamGroup;
   final Value<bool> isActive;
+  final Value<String?> leftDate;
+  final Value<String?> leaveReason;
+  final Value<bool> isDeleted;
   final Value<String?> emergencyContact;
   final Value<String?> notes;
   final Value<String> createdAt;
@@ -2836,6 +2933,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
     this.employeeType = const Value.absent(),
     this.teamGroup = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.leftDate = const Value.absent(),
+    this.leaveReason = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.emergencyContact = const Value.absent(),
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2855,6 +2955,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
     this.employeeType = const Value.absent(),
     this.teamGroup = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.leftDate = const Value.absent(),
+    this.leaveReason = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.emergencyContact = const Value.absent(),
     this.notes = const Value.absent(),
     required String createdAt,
@@ -2878,6 +2981,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
     Expression<String>? employeeType,
     Expression<String>? teamGroup,
     Expression<bool>? isActive,
+    Expression<String>? leftDate,
+    Expression<String>? leaveReason,
+    Expression<bool>? isDeleted,
     Expression<String>? emergencyContact,
     Expression<String>? notes,
     Expression<String>? createdAt,
@@ -2897,6 +3003,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
       if (employeeType != null) 'employee_type': employeeType,
       if (teamGroup != null) 'team_group': teamGroup,
       if (isActive != null) 'is_active': isActive,
+      if (leftDate != null) 'left_date': leftDate,
+      if (leaveReason != null) 'leave_reason': leaveReason,
+      if (isDeleted != null) 'is_deleted': isDeleted,
       if (emergencyContact != null) 'emergency_contact': emergencyContact,
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
@@ -2918,6 +3027,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
       Value<String>? employeeType,
       Value<String?>? teamGroup,
       Value<bool>? isActive,
+      Value<String?>? leftDate,
+      Value<String?>? leaveReason,
+      Value<bool>? isDeleted,
       Value<String?>? emergencyContact,
       Value<String?>? notes,
       Value<String>? createdAt,
@@ -2936,6 +3048,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
       employeeType: employeeType ?? this.employeeType,
       teamGroup: teamGroup ?? this.teamGroup,
       isActive: isActive ?? this.isActive,
+      leftDate: leftDate ?? this.leftDate,
+      leaveReason: leaveReason ?? this.leaveReason,
+      isDeleted: isDeleted ?? this.isDeleted,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
@@ -2981,6 +3096,15 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (leftDate.present) {
+      map['left_date'] = Variable<String>(leftDate.value);
+    }
+    if (leaveReason.present) {
+      map['leave_reason'] = Variable<String>(leaveReason.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
     if (emergencyContact.present) {
       map['emergency_contact'] = Variable<String>(emergencyContact.value);
     }
@@ -3016,6 +3140,9 @@ class EmployeesTableCompanion extends UpdateCompanion<EmployeesTableData> {
           ..write('employeeType: $employeeType, ')
           ..write('teamGroup: $teamGroup, ')
           ..write('isActive: $isActive, ')
+          ..write('leftDate: $leftDate, ')
+          ..write('leaveReason: $leaveReason, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('emergencyContact: $emergencyContact, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
@@ -4373,6 +4500,2445 @@ class EmployeePaymentsTableCompanion
   }
 }
 
+class $ContactsTableTable extends ContactsTable
+    with TableInfo<$ContactsTableTable, ContactsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContactsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 200),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+      'phone', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _altPhoneMeta =
+      const VerificationMeta('altPhone');
+  @override
+  late final GeneratedColumn<String> altPhone = GeneratedColumn<String>(
+      'alt_phone', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _organizationMeta =
+      const VerificationMeta('organization');
+  @override
+  late final GeneratedColumn<String> organization = GeneratedColumn<String>(
+      'organization', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 150),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _upiIdMeta = const VerificationMeta('upiId');
+  @override
+  late final GeneratedColumn<String> upiId = GeneratedColumn<String>(
+      'upi_id', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 150),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _linkedBeneficiaryIdMeta =
+      const VerificationMeta('linkedBeneficiaryId');
+  @override
+  late final GeneratedColumn<String> linkedBeneficiaryId =
+      GeneratedColumn<String>('linked_beneficiary_id', aliasedName, true,
+          additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+          type: DriftSqlType.string,
+          requiredDuringInsert: false);
+  static const VerificationMeta _linkedPartyIdMeta =
+      const VerificationMeta('linkedPartyId');
+  @override
+  late final GeneratedColumn<String> linkedPartyId = GeneratedColumn<String>(
+      'linked_party_id', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _syncedAtMeta =
+      const VerificationMeta('syncedAt');
+  @override
+  late final GeneratedColumn<String> syncedAt = GeneratedColumn<String>(
+      'synced_at', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        name,
+        phone,
+        altPhone,
+        organization,
+        upiId,
+        linkedBeneficiaryId,
+        linkedPartyId,
+        notes,
+        isActive,
+        createdAt,
+        updatedAt,
+        syncedAt,
+        isDeleted
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contacts_table';
+  @override
+  VerificationContext validateIntegrity(Insertable<ContactsTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+          _phoneMeta, phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta));
+    } else if (isInserting) {
+      context.missing(_phoneMeta);
+    }
+    if (data.containsKey('alt_phone')) {
+      context.handle(_altPhoneMeta,
+          altPhone.isAcceptableOrUnknown(data['alt_phone']!, _altPhoneMeta));
+    }
+    if (data.containsKey('organization')) {
+      context.handle(
+          _organizationMeta,
+          organization.isAcceptableOrUnknown(
+              data['organization']!, _organizationMeta));
+    }
+    if (data.containsKey('upi_id')) {
+      context.handle(
+          _upiIdMeta, upiId.isAcceptableOrUnknown(data['upi_id']!, _upiIdMeta));
+    }
+    if (data.containsKey('linked_beneficiary_id')) {
+      context.handle(
+          _linkedBeneficiaryIdMeta,
+          linkedBeneficiaryId.isAcceptableOrUnknown(
+              data['linked_beneficiary_id']!, _linkedBeneficiaryIdMeta));
+    }
+    if (data.containsKey('linked_party_id')) {
+      context.handle(
+          _linkedPartyIdMeta,
+          linkedPartyId.isAcceptableOrUnknown(
+              data['linked_party_id']!, _linkedPartyIdMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(_syncedAtMeta,
+          syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContactsTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContactsTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      phone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}phone'])!,
+      altPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}alt_phone']),
+      organization: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}organization']),
+      upiId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}upi_id']),
+      linkedBeneficiaryId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}linked_beneficiary_id']),
+      linkedPartyId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}linked_party_id']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
+      syncedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}synced_at']),
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+    );
+  }
+
+  @override
+  $ContactsTableTable createAlias(String alias) {
+    return $ContactsTableTable(attachedDatabase, alias);
+  }
+}
+
+class ContactsTableData extends DataClass
+    implements Insertable<ContactsTableData> {
+  final String id;
+  final String name;
+  final String phone;
+  final String? altPhone;
+  final String? organization;
+  final String? upiId;
+  final String? linkedBeneficiaryId;
+  final String? linkedPartyId;
+  final String? notes;
+  final bool isActive;
+  final String createdAt;
+  final String updatedAt;
+  final String? syncedAt;
+  final bool isDeleted;
+  const ContactsTableData(
+      {required this.id,
+      required this.name,
+      required this.phone,
+      this.altPhone,
+      this.organization,
+      this.upiId,
+      this.linkedBeneficiaryId,
+      this.linkedPartyId,
+      this.notes,
+      required this.isActive,
+      required this.createdAt,
+      required this.updatedAt,
+      this.syncedAt,
+      required this.isDeleted});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['phone'] = Variable<String>(phone);
+    if (!nullToAbsent || altPhone != null) {
+      map['alt_phone'] = Variable<String>(altPhone);
+    }
+    if (!nullToAbsent || organization != null) {
+      map['organization'] = Variable<String>(organization);
+    }
+    if (!nullToAbsent || upiId != null) {
+      map['upi_id'] = Variable<String>(upiId);
+    }
+    if (!nullToAbsent || linkedBeneficiaryId != null) {
+      map['linked_beneficiary_id'] = Variable<String>(linkedBeneficiaryId);
+    }
+    if (!nullToAbsent || linkedPartyId != null) {
+      map['linked_party_id'] = Variable<String>(linkedPartyId);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || syncedAt != null) {
+      map['synced_at'] = Variable<String>(syncedAt);
+    }
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    return map;
+  }
+
+  ContactsTableCompanion toCompanion(bool nullToAbsent) {
+    return ContactsTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      phone: Value(phone),
+      altPhone: altPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(altPhone),
+      organization: organization == null && nullToAbsent
+          ? const Value.absent()
+          : Value(organization),
+      upiId:
+          upiId == null && nullToAbsent ? const Value.absent() : Value(upiId),
+      linkedBeneficiaryId: linkedBeneficiaryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedBeneficiaryId),
+      linkedPartyId: linkedPartyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedPartyId),
+      notes:
+          notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      isActive: Value(isActive),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      syncedAt: syncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncedAt),
+      isDeleted: Value(isDeleted),
+    );
+  }
+
+  factory ContactsTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContactsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      phone: serializer.fromJson<String>(json['phone']),
+      altPhone: serializer.fromJson<String?>(json['altPhone']),
+      organization: serializer.fromJson<String?>(json['organization']),
+      upiId: serializer.fromJson<String?>(json['upiId']),
+      linkedBeneficiaryId:
+          serializer.fromJson<String?>(json['linkedBeneficiaryId']),
+      linkedPartyId: serializer.fromJson<String?>(json['linkedPartyId']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      syncedAt: serializer.fromJson<String?>(json['syncedAt']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'phone': serializer.toJson<String>(phone),
+      'altPhone': serializer.toJson<String?>(altPhone),
+      'organization': serializer.toJson<String?>(organization),
+      'upiId': serializer.toJson<String?>(upiId),
+      'linkedBeneficiaryId': serializer.toJson<String?>(linkedBeneficiaryId),
+      'linkedPartyId': serializer.toJson<String?>(linkedPartyId),
+      'notes': serializer.toJson<String?>(notes),
+      'isActive': serializer.toJson<bool>(isActive),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'syncedAt': serializer.toJson<String?>(syncedAt),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+    };
+  }
+
+  ContactsTableData copyWith(
+          {String? id,
+          String? name,
+          String? phone,
+          Value<String?> altPhone = const Value.absent(),
+          Value<String?> organization = const Value.absent(),
+          Value<String?> upiId = const Value.absent(),
+          Value<String?> linkedBeneficiaryId = const Value.absent(),
+          Value<String?> linkedPartyId = const Value.absent(),
+          Value<String?> notes = const Value.absent(),
+          bool? isActive,
+          String? createdAt,
+          String? updatedAt,
+          Value<String?> syncedAt = const Value.absent(),
+          bool? isDeleted}) =>
+      ContactsTableData(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        phone: phone ?? this.phone,
+        altPhone: altPhone.present ? altPhone.value : this.altPhone,
+        organization:
+            organization.present ? organization.value : this.organization,
+        upiId: upiId.present ? upiId.value : this.upiId,
+        linkedBeneficiaryId: linkedBeneficiaryId.present
+            ? linkedBeneficiaryId.value
+            : this.linkedBeneficiaryId,
+        linkedPartyId:
+            linkedPartyId.present ? linkedPartyId.value : this.linkedPartyId,
+        notes: notes.present ? notes.value : this.notes,
+        isActive: isActive ?? this.isActive,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
+        isDeleted: isDeleted ?? this.isDeleted,
+      );
+  ContactsTableData copyWithCompanion(ContactsTableCompanion data) {
+    return ContactsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      altPhone: data.altPhone.present ? data.altPhone.value : this.altPhone,
+      organization: data.organization.present
+          ? data.organization.value
+          : this.organization,
+      upiId: data.upiId.present ? data.upiId.value : this.upiId,
+      linkedBeneficiaryId: data.linkedBeneficiaryId.present
+          ? data.linkedBeneficiaryId.value
+          : this.linkedBeneficiaryId,
+      linkedPartyId: data.linkedPartyId.present
+          ? data.linkedPartyId.value
+          : this.linkedPartyId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContactsTableData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('altPhone: $altPhone, ')
+          ..write('organization: $organization, ')
+          ..write('upiId: $upiId, ')
+          ..write('linkedBeneficiaryId: $linkedBeneficiaryId, ')
+          ..write('linkedPartyId: $linkedPartyId, ')
+          ..write('notes: $notes, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('isDeleted: $isDeleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      name,
+      phone,
+      altPhone,
+      organization,
+      upiId,
+      linkedBeneficiaryId,
+      linkedPartyId,
+      notes,
+      isActive,
+      createdAt,
+      updatedAt,
+      syncedAt,
+      isDeleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContactsTableData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.phone == this.phone &&
+          other.altPhone == this.altPhone &&
+          other.organization == this.organization &&
+          other.upiId == this.upiId &&
+          other.linkedBeneficiaryId == this.linkedBeneficiaryId &&
+          other.linkedPartyId == this.linkedPartyId &&
+          other.notes == this.notes &&
+          other.isActive == this.isActive &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.syncedAt == this.syncedAt &&
+          other.isDeleted == this.isDeleted);
+}
+
+class ContactsTableCompanion extends UpdateCompanion<ContactsTableData> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> phone;
+  final Value<String?> altPhone;
+  final Value<String?> organization;
+  final Value<String?> upiId;
+  final Value<String?> linkedBeneficiaryId;
+  final Value<String?> linkedPartyId;
+  final Value<String?> notes;
+  final Value<bool> isActive;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> syncedAt;
+  final Value<bool> isDeleted;
+  final Value<int> rowid;
+  const ContactsTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.altPhone = const Value.absent(),
+    this.organization = const Value.absent(),
+    this.upiId = const Value.absent(),
+    this.linkedBeneficiaryId = const Value.absent(),
+    this.linkedPartyId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContactsTableCompanion.insert({
+    required String id,
+    required String name,
+    required String phone,
+    this.altPhone = const Value.absent(),
+    this.organization = const Value.absent(),
+    this.upiId = const Value.absent(),
+    this.linkedBeneficiaryId = const Value.absent(),
+    this.linkedPartyId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isActive = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.syncedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name),
+        phone = Value(phone),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<ContactsTableData> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? phone,
+    Expression<String>? altPhone,
+    Expression<String>? organization,
+    Expression<String>? upiId,
+    Expression<String>? linkedBeneficiaryId,
+    Expression<String>? linkedPartyId,
+    Expression<String>? notes,
+    Expression<bool>? isActive,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? syncedAt,
+    Expression<bool>? isDeleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (phone != null) 'phone': phone,
+      if (altPhone != null) 'alt_phone': altPhone,
+      if (organization != null) 'organization': organization,
+      if (upiId != null) 'upi_id': upiId,
+      if (linkedBeneficiaryId != null)
+        'linked_beneficiary_id': linkedBeneficiaryId,
+      if (linkedPartyId != null) 'linked_party_id': linkedPartyId,
+      if (notes != null) 'notes': notes,
+      if (isActive != null) 'is_active': isActive,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContactsTableCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<String>? phone,
+      Value<String?>? altPhone,
+      Value<String?>? organization,
+      Value<String?>? upiId,
+      Value<String?>? linkedBeneficiaryId,
+      Value<String?>? linkedPartyId,
+      Value<String?>? notes,
+      Value<bool>? isActive,
+      Value<String>? createdAt,
+      Value<String>? updatedAt,
+      Value<String?>? syncedAt,
+      Value<bool>? isDeleted,
+      Value<int>? rowid}) {
+    return ContactsTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      altPhone: altPhone ?? this.altPhone,
+      organization: organization ?? this.organization,
+      upiId: upiId ?? this.upiId,
+      linkedBeneficiaryId: linkedBeneficiaryId ?? this.linkedBeneficiaryId,
+      linkedPartyId: linkedPartyId ?? this.linkedPartyId,
+      notes: notes ?? this.notes,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (altPhone.present) {
+      map['alt_phone'] = Variable<String>(altPhone.value);
+    }
+    if (organization.present) {
+      map['organization'] = Variable<String>(organization.value);
+    }
+    if (upiId.present) {
+      map['upi_id'] = Variable<String>(upiId.value);
+    }
+    if (linkedBeneficiaryId.present) {
+      map['linked_beneficiary_id'] =
+          Variable<String>(linkedBeneficiaryId.value);
+    }
+    if (linkedPartyId.present) {
+      map['linked_party_id'] = Variable<String>(linkedPartyId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<String>(syncedAt.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContactsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('altPhone: $altPhone, ')
+          ..write('organization: $organization, ')
+          ..write('upiId: $upiId, ')
+          ..write('linkedBeneficiaryId: $linkedBeneficiaryId, ')
+          ..write('linkedPartyId: $linkedPartyId, ')
+          ..write('notes: $notes, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BeneficiariesTableTable extends BeneficiariesTable
+    with TableInfo<$BeneficiariesTableTable, BeneficiariesTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BeneficiariesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _beneficiaryNameMeta =
+      const VerificationMeta('beneficiaryName');
+  @override
+  late final GeneratedColumn<String> beneficiaryName = GeneratedColumn<String>(
+      'beneficiary_name', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 200),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _nickNameMeta =
+      const VerificationMeta('nickName');
+  @override
+  late final GeneratedColumn<String> nickName = GeneratedColumn<String>(
+      'nick_name', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 150),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _accountNumberMeta =
+      const VerificationMeta('accountNumber');
+  @override
+  late final GeneratedColumn<String> accountNumber = GeneratedColumn<String>(
+      'account_number', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 40),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _ifscCodeMeta =
+      const VerificationMeta('ifscCode');
+  @override
+  late final GeneratedColumn<String> ifscCode = GeneratedColumn<String>(
+      'ifsc_code', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _bankNameMeta =
+      const VerificationMeta('bankName');
+  @override
+  late final GeneratedColumn<String> bankName = GeneratedColumn<String>(
+      'bank_name', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 120),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _upiIdMeta = const VerificationMeta('upiId');
+  @override
+  late final GeneratedColumn<String> upiId = GeneratedColumn<String>(
+      'upi_id', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 150),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+      'phone', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _linkedPartyIdMeta =
+      const VerificationMeta('linkedPartyId');
+  @override
+  late final GeneratedColumn<String> linkedPartyId = GeneratedColumn<String>(
+      'linked_party_id', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _syncedAtMeta =
+      const VerificationMeta('syncedAt');
+  @override
+  late final GeneratedColumn<String> syncedAt = GeneratedColumn<String>(
+      'synced_at', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        beneficiaryName,
+        nickName,
+        accountNumber,
+        ifscCode,
+        bankName,
+        upiId,
+        phone,
+        linkedPartyId,
+        notes,
+        isActive,
+        createdAt,
+        updatedAt,
+        syncedAt,
+        isDeleted
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'beneficiaries_table';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<BeneficiariesTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('beneficiary_name')) {
+      context.handle(
+          _beneficiaryNameMeta,
+          beneficiaryName.isAcceptableOrUnknown(
+              data['beneficiary_name']!, _beneficiaryNameMeta));
+    } else if (isInserting) {
+      context.missing(_beneficiaryNameMeta);
+    }
+    if (data.containsKey('nick_name')) {
+      context.handle(_nickNameMeta,
+          nickName.isAcceptableOrUnknown(data['nick_name']!, _nickNameMeta));
+    } else if (isInserting) {
+      context.missing(_nickNameMeta);
+    }
+    if (data.containsKey('account_number')) {
+      context.handle(
+          _accountNumberMeta,
+          accountNumber.isAcceptableOrUnknown(
+              data['account_number']!, _accountNumberMeta));
+    } else if (isInserting) {
+      context.missing(_accountNumberMeta);
+    }
+    if (data.containsKey('ifsc_code')) {
+      context.handle(_ifscCodeMeta,
+          ifscCode.isAcceptableOrUnknown(data['ifsc_code']!, _ifscCodeMeta));
+    }
+    if (data.containsKey('bank_name')) {
+      context.handle(_bankNameMeta,
+          bankName.isAcceptableOrUnknown(data['bank_name']!, _bankNameMeta));
+    }
+    if (data.containsKey('upi_id')) {
+      context.handle(
+          _upiIdMeta, upiId.isAcceptableOrUnknown(data['upi_id']!, _upiIdMeta));
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+          _phoneMeta, phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta));
+    }
+    if (data.containsKey('linked_party_id')) {
+      context.handle(
+          _linkedPartyIdMeta,
+          linkedPartyId.isAcceptableOrUnknown(
+              data['linked_party_id']!, _linkedPartyIdMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(_syncedAtMeta,
+          syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BeneficiariesTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BeneficiariesTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      beneficiaryName: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}beneficiary_name'])!,
+      nickName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}nick_name'])!,
+      accountNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account_number'])!,
+      ifscCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ifsc_code']),
+      bankName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bank_name']),
+      upiId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}upi_id']),
+      phone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}phone']),
+      linkedPartyId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}linked_party_id']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
+      syncedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}synced_at']),
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+    );
+  }
+
+  @override
+  $BeneficiariesTableTable createAlias(String alias) {
+    return $BeneficiariesTableTable(attachedDatabase, alias);
+  }
+}
+
+class BeneficiariesTableData extends DataClass
+    implements Insertable<BeneficiariesTableData> {
+  final String id;
+  final String beneficiaryName;
+  final String nickName;
+  final String accountNumber;
+  final String? ifscCode;
+  final String? bankName;
+  final String? upiId;
+  final String? phone;
+  final String? linkedPartyId;
+  final String? notes;
+  final bool isActive;
+  final String createdAt;
+  final String updatedAt;
+  final String? syncedAt;
+  final bool isDeleted;
+  const BeneficiariesTableData(
+      {required this.id,
+      required this.beneficiaryName,
+      required this.nickName,
+      required this.accountNumber,
+      this.ifscCode,
+      this.bankName,
+      this.upiId,
+      this.phone,
+      this.linkedPartyId,
+      this.notes,
+      required this.isActive,
+      required this.createdAt,
+      required this.updatedAt,
+      this.syncedAt,
+      required this.isDeleted});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['beneficiary_name'] = Variable<String>(beneficiaryName);
+    map['nick_name'] = Variable<String>(nickName);
+    map['account_number'] = Variable<String>(accountNumber);
+    if (!nullToAbsent || ifscCode != null) {
+      map['ifsc_code'] = Variable<String>(ifscCode);
+    }
+    if (!nullToAbsent || bankName != null) {
+      map['bank_name'] = Variable<String>(bankName);
+    }
+    if (!nullToAbsent || upiId != null) {
+      map['upi_id'] = Variable<String>(upiId);
+    }
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    if (!nullToAbsent || linkedPartyId != null) {
+      map['linked_party_id'] = Variable<String>(linkedPartyId);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || syncedAt != null) {
+      map['synced_at'] = Variable<String>(syncedAt);
+    }
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    return map;
+  }
+
+  BeneficiariesTableCompanion toCompanion(bool nullToAbsent) {
+    return BeneficiariesTableCompanion(
+      id: Value(id),
+      beneficiaryName: Value(beneficiaryName),
+      nickName: Value(nickName),
+      accountNumber: Value(accountNumber),
+      ifscCode: ifscCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ifscCode),
+      bankName: bankName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bankName),
+      upiId:
+          upiId == null && nullToAbsent ? const Value.absent() : Value(upiId),
+      phone:
+          phone == null && nullToAbsent ? const Value.absent() : Value(phone),
+      linkedPartyId: linkedPartyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedPartyId),
+      notes:
+          notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      isActive: Value(isActive),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      syncedAt: syncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncedAt),
+      isDeleted: Value(isDeleted),
+    );
+  }
+
+  factory BeneficiariesTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BeneficiariesTableData(
+      id: serializer.fromJson<String>(json['id']),
+      beneficiaryName: serializer.fromJson<String>(json['beneficiaryName']),
+      nickName: serializer.fromJson<String>(json['nickName']),
+      accountNumber: serializer.fromJson<String>(json['accountNumber']),
+      ifscCode: serializer.fromJson<String?>(json['ifscCode']),
+      bankName: serializer.fromJson<String?>(json['bankName']),
+      upiId: serializer.fromJson<String?>(json['upiId']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      linkedPartyId: serializer.fromJson<String?>(json['linkedPartyId']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      syncedAt: serializer.fromJson<String?>(json['syncedAt']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'beneficiaryName': serializer.toJson<String>(beneficiaryName),
+      'nickName': serializer.toJson<String>(nickName),
+      'accountNumber': serializer.toJson<String>(accountNumber),
+      'ifscCode': serializer.toJson<String?>(ifscCode),
+      'bankName': serializer.toJson<String?>(bankName),
+      'upiId': serializer.toJson<String?>(upiId),
+      'phone': serializer.toJson<String?>(phone),
+      'linkedPartyId': serializer.toJson<String?>(linkedPartyId),
+      'notes': serializer.toJson<String?>(notes),
+      'isActive': serializer.toJson<bool>(isActive),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'syncedAt': serializer.toJson<String?>(syncedAt),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+    };
+  }
+
+  BeneficiariesTableData copyWith(
+          {String? id,
+          String? beneficiaryName,
+          String? nickName,
+          String? accountNumber,
+          Value<String?> ifscCode = const Value.absent(),
+          Value<String?> bankName = const Value.absent(),
+          Value<String?> upiId = const Value.absent(),
+          Value<String?> phone = const Value.absent(),
+          Value<String?> linkedPartyId = const Value.absent(),
+          Value<String?> notes = const Value.absent(),
+          bool? isActive,
+          String? createdAt,
+          String? updatedAt,
+          Value<String?> syncedAt = const Value.absent(),
+          bool? isDeleted}) =>
+      BeneficiariesTableData(
+        id: id ?? this.id,
+        beneficiaryName: beneficiaryName ?? this.beneficiaryName,
+        nickName: nickName ?? this.nickName,
+        accountNumber: accountNumber ?? this.accountNumber,
+        ifscCode: ifscCode.present ? ifscCode.value : this.ifscCode,
+        bankName: bankName.present ? bankName.value : this.bankName,
+        upiId: upiId.present ? upiId.value : this.upiId,
+        phone: phone.present ? phone.value : this.phone,
+        linkedPartyId:
+            linkedPartyId.present ? linkedPartyId.value : this.linkedPartyId,
+        notes: notes.present ? notes.value : this.notes,
+        isActive: isActive ?? this.isActive,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
+        isDeleted: isDeleted ?? this.isDeleted,
+      );
+  BeneficiariesTableData copyWithCompanion(BeneficiariesTableCompanion data) {
+    return BeneficiariesTableData(
+      id: data.id.present ? data.id.value : this.id,
+      beneficiaryName: data.beneficiaryName.present
+          ? data.beneficiaryName.value
+          : this.beneficiaryName,
+      nickName: data.nickName.present ? data.nickName.value : this.nickName,
+      accountNumber: data.accountNumber.present
+          ? data.accountNumber.value
+          : this.accountNumber,
+      ifscCode: data.ifscCode.present ? data.ifscCode.value : this.ifscCode,
+      bankName: data.bankName.present ? data.bankName.value : this.bankName,
+      upiId: data.upiId.present ? data.upiId.value : this.upiId,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      linkedPartyId: data.linkedPartyId.present
+          ? data.linkedPartyId.value
+          : this.linkedPartyId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BeneficiariesTableData(')
+          ..write('id: $id, ')
+          ..write('beneficiaryName: $beneficiaryName, ')
+          ..write('nickName: $nickName, ')
+          ..write('accountNumber: $accountNumber, ')
+          ..write('ifscCode: $ifscCode, ')
+          ..write('bankName: $bankName, ')
+          ..write('upiId: $upiId, ')
+          ..write('phone: $phone, ')
+          ..write('linkedPartyId: $linkedPartyId, ')
+          ..write('notes: $notes, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('isDeleted: $isDeleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      beneficiaryName,
+      nickName,
+      accountNumber,
+      ifscCode,
+      bankName,
+      upiId,
+      phone,
+      linkedPartyId,
+      notes,
+      isActive,
+      createdAt,
+      updatedAt,
+      syncedAt,
+      isDeleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BeneficiariesTableData &&
+          other.id == this.id &&
+          other.beneficiaryName == this.beneficiaryName &&
+          other.nickName == this.nickName &&
+          other.accountNumber == this.accountNumber &&
+          other.ifscCode == this.ifscCode &&
+          other.bankName == this.bankName &&
+          other.upiId == this.upiId &&
+          other.phone == this.phone &&
+          other.linkedPartyId == this.linkedPartyId &&
+          other.notes == this.notes &&
+          other.isActive == this.isActive &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.syncedAt == this.syncedAt &&
+          other.isDeleted == this.isDeleted);
+}
+
+class BeneficiariesTableCompanion
+    extends UpdateCompanion<BeneficiariesTableData> {
+  final Value<String> id;
+  final Value<String> beneficiaryName;
+  final Value<String> nickName;
+  final Value<String> accountNumber;
+  final Value<String?> ifscCode;
+  final Value<String?> bankName;
+  final Value<String?> upiId;
+  final Value<String?> phone;
+  final Value<String?> linkedPartyId;
+  final Value<String?> notes;
+  final Value<bool> isActive;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> syncedAt;
+  final Value<bool> isDeleted;
+  final Value<int> rowid;
+  const BeneficiariesTableCompanion({
+    this.id = const Value.absent(),
+    this.beneficiaryName = const Value.absent(),
+    this.nickName = const Value.absent(),
+    this.accountNumber = const Value.absent(),
+    this.ifscCode = const Value.absent(),
+    this.bankName = const Value.absent(),
+    this.upiId = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.linkedPartyId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BeneficiariesTableCompanion.insert({
+    required String id,
+    required String beneficiaryName,
+    required String nickName,
+    required String accountNumber,
+    this.ifscCode = const Value.absent(),
+    this.bankName = const Value.absent(),
+    this.upiId = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.linkedPartyId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isActive = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.syncedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        beneficiaryName = Value(beneficiaryName),
+        nickName = Value(nickName),
+        accountNumber = Value(accountNumber),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<BeneficiariesTableData> custom({
+    Expression<String>? id,
+    Expression<String>? beneficiaryName,
+    Expression<String>? nickName,
+    Expression<String>? accountNumber,
+    Expression<String>? ifscCode,
+    Expression<String>? bankName,
+    Expression<String>? upiId,
+    Expression<String>? phone,
+    Expression<String>? linkedPartyId,
+    Expression<String>? notes,
+    Expression<bool>? isActive,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? syncedAt,
+    Expression<bool>? isDeleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (beneficiaryName != null) 'beneficiary_name': beneficiaryName,
+      if (nickName != null) 'nick_name': nickName,
+      if (accountNumber != null) 'account_number': accountNumber,
+      if (ifscCode != null) 'ifsc_code': ifscCode,
+      if (bankName != null) 'bank_name': bankName,
+      if (upiId != null) 'upi_id': upiId,
+      if (phone != null) 'phone': phone,
+      if (linkedPartyId != null) 'linked_party_id': linkedPartyId,
+      if (notes != null) 'notes': notes,
+      if (isActive != null) 'is_active': isActive,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BeneficiariesTableCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? beneficiaryName,
+      Value<String>? nickName,
+      Value<String>? accountNumber,
+      Value<String?>? ifscCode,
+      Value<String?>? bankName,
+      Value<String?>? upiId,
+      Value<String?>? phone,
+      Value<String?>? linkedPartyId,
+      Value<String?>? notes,
+      Value<bool>? isActive,
+      Value<String>? createdAt,
+      Value<String>? updatedAt,
+      Value<String?>? syncedAt,
+      Value<bool>? isDeleted,
+      Value<int>? rowid}) {
+    return BeneficiariesTableCompanion(
+      id: id ?? this.id,
+      beneficiaryName: beneficiaryName ?? this.beneficiaryName,
+      nickName: nickName ?? this.nickName,
+      accountNumber: accountNumber ?? this.accountNumber,
+      ifscCode: ifscCode ?? this.ifscCode,
+      bankName: bankName ?? this.bankName,
+      upiId: upiId ?? this.upiId,
+      phone: phone ?? this.phone,
+      linkedPartyId: linkedPartyId ?? this.linkedPartyId,
+      notes: notes ?? this.notes,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (beneficiaryName.present) {
+      map['beneficiary_name'] = Variable<String>(beneficiaryName.value);
+    }
+    if (nickName.present) {
+      map['nick_name'] = Variable<String>(nickName.value);
+    }
+    if (accountNumber.present) {
+      map['account_number'] = Variable<String>(accountNumber.value);
+    }
+    if (ifscCode.present) {
+      map['ifsc_code'] = Variable<String>(ifscCode.value);
+    }
+    if (bankName.present) {
+      map['bank_name'] = Variable<String>(bankName.value);
+    }
+    if (upiId.present) {
+      map['upi_id'] = Variable<String>(upiId.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (linkedPartyId.present) {
+      map['linked_party_id'] = Variable<String>(linkedPartyId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<String>(syncedAt.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BeneficiariesTableCompanion(')
+          ..write('id: $id, ')
+          ..write('beneficiaryName: $beneficiaryName, ')
+          ..write('nickName: $nickName, ')
+          ..write('accountNumber: $accountNumber, ')
+          ..write('ifscCode: $ifscCode, ')
+          ..write('bankName: $bankName, ')
+          ..write('upiId: $upiId, ')
+          ..write('phone: $phone, ')
+          ..write('linkedPartyId: $linkedPartyId, ')
+          ..write('notes: $notes, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BankPaymentsTableTable extends BankPaymentsTable
+    with TableInfo<$BankPaymentsTableTable, BankPaymentsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankPaymentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _beneficiaryIdMeta =
+      const VerificationMeta('beneficiaryId');
+  @override
+  late final GeneratedColumn<String> beneficiaryId = GeneratedColumn<String>(
+      'beneficiary_id', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES beneficiaries_table (id)'));
+  static const VerificationMeta _contactIdMeta =
+      const VerificationMeta('contactId');
+  @override
+  late final GeneratedColumn<String> contactId = GeneratedColumn<String>(
+      'contact_id', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 36),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES contacts_table (id)'));
+  static const VerificationMeta _receiverNameMeta =
+      const VerificationMeta('receiverName');
+  @override
+  late final GeneratedColumn<String> receiverName = GeneratedColumn<String>(
+      'receiver_name', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 200),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _receiverMobileMeta =
+      const VerificationMeta('receiverMobile');
+  @override
+  late final GeneratedColumn<String> receiverMobile = GeneratedColumn<String>(
+      'receiver_mobile', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _senderNameMeta =
+      const VerificationMeta('senderName');
+  @override
+  late final GeneratedColumn<String> senderName = GeneratedColumn<String>(
+      'sender_name', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 200),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+      'amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _paymentDateMeta =
+      const VerificationMeta('paymentDate');
+  @override
+  late final GeneratedColumn<String> paymentDate = GeneratedColumn<String>(
+      'payment_date', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 10),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _paymentTimeMeta =
+      const VerificationMeta('paymentTime');
+  @override
+  late final GeneratedColumn<String> paymentTime = GeneratedColumn<String>(
+      'payment_time', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 8),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('pending'));
+  static const VerificationMeta _paymentChannelMeta =
+      const VerificationMeta('paymentChannel');
+  @override
+  late final GeneratedColumn<String> paymentChannel = GeneratedColumn<String>(
+      'payment_channel', aliasedName, false,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 20),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('upi'));
+  static const VerificationMeta _sourceAppMeta =
+      const VerificationMeta('sourceApp');
+  @override
+  late final GeneratedColumn<String> sourceApp = GeneratedColumn<String>(
+      'source_app', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 30),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _utrReferenceMeta =
+      const VerificationMeta('utrReference');
+  @override
+  late final GeneratedColumn<String> utrReference = GeneratedColumn<String>(
+      'utr_reference', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 100),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _upiIdUsedMeta =
+      const VerificationMeta('upiIdUsed');
+  @override
+  late final GeneratedColumn<String> upiIdUsed = GeneratedColumn<String>(
+      'upi_id_used', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 150),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _screenshotPathMeta =
+      const VerificationMeta('screenshotPath');
+  @override
+  late final GeneratedColumn<String> screenshotPath = GeneratedColumn<String>(
+      'screenshot_path', aliasedName, true,
+      additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 500),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _syncedAtMeta =
+      const VerificationMeta('syncedAt');
+  @override
+  late final GeneratedColumn<String> syncedAt = GeneratedColumn<String>(
+      'synced_at', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        beneficiaryId,
+        contactId,
+        receiverName,
+        receiverMobile,
+        senderName,
+        amount,
+        paymentDate,
+        paymentTime,
+        status,
+        paymentChannel,
+        sourceApp,
+        utrReference,
+        upiIdUsed,
+        screenshotPath,
+        notes,
+        createdAt,
+        updatedAt,
+        syncedAt,
+        isDeleted
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_payments_table';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<BankPaymentsTableData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('beneficiary_id')) {
+      context.handle(
+          _beneficiaryIdMeta,
+          beneficiaryId.isAcceptableOrUnknown(
+              data['beneficiary_id']!, _beneficiaryIdMeta));
+    }
+    if (data.containsKey('contact_id')) {
+      context.handle(_contactIdMeta,
+          contactId.isAcceptableOrUnknown(data['contact_id']!, _contactIdMeta));
+    }
+    if (data.containsKey('receiver_name')) {
+      context.handle(
+          _receiverNameMeta,
+          receiverName.isAcceptableOrUnknown(
+              data['receiver_name']!, _receiverNameMeta));
+    }
+    if (data.containsKey('receiver_mobile')) {
+      context.handle(
+          _receiverMobileMeta,
+          receiverMobile.isAcceptableOrUnknown(
+              data['receiver_mobile']!, _receiverMobileMeta));
+    }
+    if (data.containsKey('sender_name')) {
+      context.handle(
+          _senderNameMeta,
+          senderName.isAcceptableOrUnknown(
+              data['sender_name']!, _senderNameMeta));
+    }
+    if (data.containsKey('amount')) {
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('payment_date')) {
+      context.handle(
+          _paymentDateMeta,
+          paymentDate.isAcceptableOrUnknown(
+              data['payment_date']!, _paymentDateMeta));
+    } else if (isInserting) {
+      context.missing(_paymentDateMeta);
+    }
+    if (data.containsKey('payment_time')) {
+      context.handle(
+          _paymentTimeMeta,
+          paymentTime.isAcceptableOrUnknown(
+              data['payment_time']!, _paymentTimeMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('payment_channel')) {
+      context.handle(
+          _paymentChannelMeta,
+          paymentChannel.isAcceptableOrUnknown(
+              data['payment_channel']!, _paymentChannelMeta));
+    }
+    if (data.containsKey('source_app')) {
+      context.handle(_sourceAppMeta,
+          sourceApp.isAcceptableOrUnknown(data['source_app']!, _sourceAppMeta));
+    }
+    if (data.containsKey('utr_reference')) {
+      context.handle(
+          _utrReferenceMeta,
+          utrReference.isAcceptableOrUnknown(
+              data['utr_reference']!, _utrReferenceMeta));
+    }
+    if (data.containsKey('upi_id_used')) {
+      context.handle(
+          _upiIdUsedMeta,
+          upiIdUsed.isAcceptableOrUnknown(
+              data['upi_id_used']!, _upiIdUsedMeta));
+    }
+    if (data.containsKey('screenshot_path')) {
+      context.handle(
+          _screenshotPathMeta,
+          screenshotPath.isAcceptableOrUnknown(
+              data['screenshot_path']!, _screenshotPathMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(_syncedAtMeta,
+          syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BankPaymentsTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankPaymentsTableData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      beneficiaryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}beneficiary_id']),
+      contactId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}contact_id']),
+      receiverName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}receiver_name']),
+      receiverMobile: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}receiver_mobile']),
+      senderName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sender_name']),
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
+      paymentDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payment_date'])!,
+      paymentTime: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payment_time']),
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      paymentChannel: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}payment_channel'])!,
+      sourceApp: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_app']),
+      utrReference: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}utr_reference']),
+      upiIdUsed: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}upi_id_used']),
+      screenshotPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}screenshot_path']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
+      syncedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}synced_at']),
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+    );
+  }
+
+  @override
+  $BankPaymentsTableTable createAlias(String alias) {
+    return $BankPaymentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class BankPaymentsTableData extends DataClass
+    implements Insertable<BankPaymentsTableData> {
+  final String id;
+  final String? beneficiaryId;
+  final String? contactId;
+  final String? receiverName;
+  final String? receiverMobile;
+  final String? senderName;
+  final double amount;
+  final String paymentDate;
+  final String? paymentTime;
+  final String status;
+  final String paymentChannel;
+  final String? sourceApp;
+  final String? utrReference;
+  final String? upiIdUsed;
+  final String? screenshotPath;
+  final String? notes;
+  final String createdAt;
+  final String updatedAt;
+  final String? syncedAt;
+  final bool isDeleted;
+  const BankPaymentsTableData(
+      {required this.id,
+      this.beneficiaryId,
+      this.contactId,
+      this.receiverName,
+      this.receiverMobile,
+      this.senderName,
+      required this.amount,
+      required this.paymentDate,
+      this.paymentTime,
+      required this.status,
+      required this.paymentChannel,
+      this.sourceApp,
+      this.utrReference,
+      this.upiIdUsed,
+      this.screenshotPath,
+      this.notes,
+      required this.createdAt,
+      required this.updatedAt,
+      this.syncedAt,
+      required this.isDeleted});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || beneficiaryId != null) {
+      map['beneficiary_id'] = Variable<String>(beneficiaryId);
+    }
+    if (!nullToAbsent || contactId != null) {
+      map['contact_id'] = Variable<String>(contactId);
+    }
+    if (!nullToAbsent || receiverName != null) {
+      map['receiver_name'] = Variable<String>(receiverName);
+    }
+    if (!nullToAbsent || receiverMobile != null) {
+      map['receiver_mobile'] = Variable<String>(receiverMobile);
+    }
+    if (!nullToAbsent || senderName != null) {
+      map['sender_name'] = Variable<String>(senderName);
+    }
+    map['amount'] = Variable<double>(amount);
+    map['payment_date'] = Variable<String>(paymentDate);
+    if (!nullToAbsent || paymentTime != null) {
+      map['payment_time'] = Variable<String>(paymentTime);
+    }
+    map['status'] = Variable<String>(status);
+    map['payment_channel'] = Variable<String>(paymentChannel);
+    if (!nullToAbsent || sourceApp != null) {
+      map['source_app'] = Variable<String>(sourceApp);
+    }
+    if (!nullToAbsent || utrReference != null) {
+      map['utr_reference'] = Variable<String>(utrReference);
+    }
+    if (!nullToAbsent || upiIdUsed != null) {
+      map['upi_id_used'] = Variable<String>(upiIdUsed);
+    }
+    if (!nullToAbsent || screenshotPath != null) {
+      map['screenshot_path'] = Variable<String>(screenshotPath);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || syncedAt != null) {
+      map['synced_at'] = Variable<String>(syncedAt);
+    }
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    return map;
+  }
+
+  BankPaymentsTableCompanion toCompanion(bool nullToAbsent) {
+    return BankPaymentsTableCompanion(
+      id: Value(id),
+      beneficiaryId: beneficiaryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(beneficiaryId),
+      contactId: contactId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contactId),
+      receiverName: receiverName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiverName),
+      receiverMobile: receiverMobile == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiverMobile),
+      senderName: senderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(senderName),
+      amount: Value(amount),
+      paymentDate: Value(paymentDate),
+      paymentTime: paymentTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentTime),
+      status: Value(status),
+      paymentChannel: Value(paymentChannel),
+      sourceApp: sourceApp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceApp),
+      utrReference: utrReference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(utrReference),
+      upiIdUsed: upiIdUsed == null && nullToAbsent
+          ? const Value.absent()
+          : Value(upiIdUsed),
+      screenshotPath: screenshotPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(screenshotPath),
+      notes:
+          notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      syncedAt: syncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncedAt),
+      isDeleted: Value(isDeleted),
+    );
+  }
+
+  factory BankPaymentsTableData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankPaymentsTableData(
+      id: serializer.fromJson<String>(json['id']),
+      beneficiaryId: serializer.fromJson<String?>(json['beneficiaryId']),
+      contactId: serializer.fromJson<String?>(json['contactId']),
+      receiverName: serializer.fromJson<String?>(json['receiverName']),
+      receiverMobile: serializer.fromJson<String?>(json['receiverMobile']),
+      senderName: serializer.fromJson<String?>(json['senderName']),
+      amount: serializer.fromJson<double>(json['amount']),
+      paymentDate: serializer.fromJson<String>(json['paymentDate']),
+      paymentTime: serializer.fromJson<String?>(json['paymentTime']),
+      status: serializer.fromJson<String>(json['status']),
+      paymentChannel: serializer.fromJson<String>(json['paymentChannel']),
+      sourceApp: serializer.fromJson<String?>(json['sourceApp']),
+      utrReference: serializer.fromJson<String?>(json['utrReference']),
+      upiIdUsed: serializer.fromJson<String?>(json['upiIdUsed']),
+      screenshotPath: serializer.fromJson<String?>(json['screenshotPath']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      syncedAt: serializer.fromJson<String?>(json['syncedAt']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'beneficiaryId': serializer.toJson<String?>(beneficiaryId),
+      'contactId': serializer.toJson<String?>(contactId),
+      'receiverName': serializer.toJson<String?>(receiverName),
+      'receiverMobile': serializer.toJson<String?>(receiverMobile),
+      'senderName': serializer.toJson<String?>(senderName),
+      'amount': serializer.toJson<double>(amount),
+      'paymentDate': serializer.toJson<String>(paymentDate),
+      'paymentTime': serializer.toJson<String?>(paymentTime),
+      'status': serializer.toJson<String>(status),
+      'paymentChannel': serializer.toJson<String>(paymentChannel),
+      'sourceApp': serializer.toJson<String?>(sourceApp),
+      'utrReference': serializer.toJson<String?>(utrReference),
+      'upiIdUsed': serializer.toJson<String?>(upiIdUsed),
+      'screenshotPath': serializer.toJson<String?>(screenshotPath),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'syncedAt': serializer.toJson<String?>(syncedAt),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+    };
+  }
+
+  BankPaymentsTableData copyWith(
+          {String? id,
+          Value<String?> beneficiaryId = const Value.absent(),
+          Value<String?> contactId = const Value.absent(),
+          Value<String?> receiverName = const Value.absent(),
+          Value<String?> receiverMobile = const Value.absent(),
+          Value<String?> senderName = const Value.absent(),
+          double? amount,
+          String? paymentDate,
+          Value<String?> paymentTime = const Value.absent(),
+          String? status,
+          String? paymentChannel,
+          Value<String?> sourceApp = const Value.absent(),
+          Value<String?> utrReference = const Value.absent(),
+          Value<String?> upiIdUsed = const Value.absent(),
+          Value<String?> screenshotPath = const Value.absent(),
+          Value<String?> notes = const Value.absent(),
+          String? createdAt,
+          String? updatedAt,
+          Value<String?> syncedAt = const Value.absent(),
+          bool? isDeleted}) =>
+      BankPaymentsTableData(
+        id: id ?? this.id,
+        beneficiaryId:
+            beneficiaryId.present ? beneficiaryId.value : this.beneficiaryId,
+        contactId: contactId.present ? contactId.value : this.contactId,
+        receiverName:
+            receiverName.present ? receiverName.value : this.receiverName,
+        receiverMobile:
+            receiverMobile.present ? receiverMobile.value : this.receiverMobile,
+        senderName: senderName.present ? senderName.value : this.senderName,
+        amount: amount ?? this.amount,
+        paymentDate: paymentDate ?? this.paymentDate,
+        paymentTime: paymentTime.present ? paymentTime.value : this.paymentTime,
+        status: status ?? this.status,
+        paymentChannel: paymentChannel ?? this.paymentChannel,
+        sourceApp: sourceApp.present ? sourceApp.value : this.sourceApp,
+        utrReference:
+            utrReference.present ? utrReference.value : this.utrReference,
+        upiIdUsed: upiIdUsed.present ? upiIdUsed.value : this.upiIdUsed,
+        screenshotPath:
+            screenshotPath.present ? screenshotPath.value : this.screenshotPath,
+        notes: notes.present ? notes.value : this.notes,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
+        isDeleted: isDeleted ?? this.isDeleted,
+      );
+  BankPaymentsTableData copyWithCompanion(BankPaymentsTableCompanion data) {
+    return BankPaymentsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      beneficiaryId: data.beneficiaryId.present
+          ? data.beneficiaryId.value
+          : this.beneficiaryId,
+      contactId: data.contactId.present ? data.contactId.value : this.contactId,
+      receiverName: data.receiverName.present
+          ? data.receiverName.value
+          : this.receiverName,
+      receiverMobile: data.receiverMobile.present
+          ? data.receiverMobile.value
+          : this.receiverMobile,
+      senderName:
+          data.senderName.present ? data.senderName.value : this.senderName,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      paymentDate:
+          data.paymentDate.present ? data.paymentDate.value : this.paymentDate,
+      paymentTime:
+          data.paymentTime.present ? data.paymentTime.value : this.paymentTime,
+      status: data.status.present ? data.status.value : this.status,
+      paymentChannel: data.paymentChannel.present
+          ? data.paymentChannel.value
+          : this.paymentChannel,
+      sourceApp: data.sourceApp.present ? data.sourceApp.value : this.sourceApp,
+      utrReference: data.utrReference.present
+          ? data.utrReference.value
+          : this.utrReference,
+      upiIdUsed: data.upiIdUsed.present ? data.upiIdUsed.value : this.upiIdUsed,
+      screenshotPath: data.screenshotPath.present
+          ? data.screenshotPath.value
+          : this.screenshotPath,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankPaymentsTableData(')
+          ..write('id: $id, ')
+          ..write('beneficiaryId: $beneficiaryId, ')
+          ..write('contactId: $contactId, ')
+          ..write('receiverName: $receiverName, ')
+          ..write('receiverMobile: $receiverMobile, ')
+          ..write('senderName: $senderName, ')
+          ..write('amount: $amount, ')
+          ..write('paymentDate: $paymentDate, ')
+          ..write('paymentTime: $paymentTime, ')
+          ..write('status: $status, ')
+          ..write('paymentChannel: $paymentChannel, ')
+          ..write('sourceApp: $sourceApp, ')
+          ..write('utrReference: $utrReference, ')
+          ..write('upiIdUsed: $upiIdUsed, ')
+          ..write('screenshotPath: $screenshotPath, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('isDeleted: $isDeleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      beneficiaryId,
+      contactId,
+      receiverName,
+      receiverMobile,
+      senderName,
+      amount,
+      paymentDate,
+      paymentTime,
+      status,
+      paymentChannel,
+      sourceApp,
+      utrReference,
+      upiIdUsed,
+      screenshotPath,
+      notes,
+      createdAt,
+      updatedAt,
+      syncedAt,
+      isDeleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankPaymentsTableData &&
+          other.id == this.id &&
+          other.beneficiaryId == this.beneficiaryId &&
+          other.contactId == this.contactId &&
+          other.receiverName == this.receiverName &&
+          other.receiverMobile == this.receiverMobile &&
+          other.senderName == this.senderName &&
+          other.amount == this.amount &&
+          other.paymentDate == this.paymentDate &&
+          other.paymentTime == this.paymentTime &&
+          other.status == this.status &&
+          other.paymentChannel == this.paymentChannel &&
+          other.sourceApp == this.sourceApp &&
+          other.utrReference == this.utrReference &&
+          other.upiIdUsed == this.upiIdUsed &&
+          other.screenshotPath == this.screenshotPath &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.syncedAt == this.syncedAt &&
+          other.isDeleted == this.isDeleted);
+}
+
+class BankPaymentsTableCompanion
+    extends UpdateCompanion<BankPaymentsTableData> {
+  final Value<String> id;
+  final Value<String?> beneficiaryId;
+  final Value<String?> contactId;
+  final Value<String?> receiverName;
+  final Value<String?> receiverMobile;
+  final Value<String?> senderName;
+  final Value<double> amount;
+  final Value<String> paymentDate;
+  final Value<String?> paymentTime;
+  final Value<String> status;
+  final Value<String> paymentChannel;
+  final Value<String?> sourceApp;
+  final Value<String?> utrReference;
+  final Value<String?> upiIdUsed;
+  final Value<String?> screenshotPath;
+  final Value<String?> notes;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> syncedAt;
+  final Value<bool> isDeleted;
+  final Value<int> rowid;
+  const BankPaymentsTableCompanion({
+    this.id = const Value.absent(),
+    this.beneficiaryId = const Value.absent(),
+    this.contactId = const Value.absent(),
+    this.receiverName = const Value.absent(),
+    this.receiverMobile = const Value.absent(),
+    this.senderName = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.paymentDate = const Value.absent(),
+    this.paymentTime = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paymentChannel = const Value.absent(),
+    this.sourceApp = const Value.absent(),
+    this.utrReference = const Value.absent(),
+    this.upiIdUsed = const Value.absent(),
+    this.screenshotPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankPaymentsTableCompanion.insert({
+    required String id,
+    this.beneficiaryId = const Value.absent(),
+    this.contactId = const Value.absent(),
+    this.receiverName = const Value.absent(),
+    this.receiverMobile = const Value.absent(),
+    this.senderName = const Value.absent(),
+    required double amount,
+    required String paymentDate,
+    this.paymentTime = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paymentChannel = const Value.absent(),
+    this.sourceApp = const Value.absent(),
+    this.utrReference = const Value.absent(),
+    this.upiIdUsed = const Value.absent(),
+    this.screenshotPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.syncedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        amount = Value(amount),
+        paymentDate = Value(paymentDate),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<BankPaymentsTableData> custom({
+    Expression<String>? id,
+    Expression<String>? beneficiaryId,
+    Expression<String>? contactId,
+    Expression<String>? receiverName,
+    Expression<String>? receiverMobile,
+    Expression<String>? senderName,
+    Expression<double>? amount,
+    Expression<String>? paymentDate,
+    Expression<String>? paymentTime,
+    Expression<String>? status,
+    Expression<String>? paymentChannel,
+    Expression<String>? sourceApp,
+    Expression<String>? utrReference,
+    Expression<String>? upiIdUsed,
+    Expression<String>? screenshotPath,
+    Expression<String>? notes,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? syncedAt,
+    Expression<bool>? isDeleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (beneficiaryId != null) 'beneficiary_id': beneficiaryId,
+      if (contactId != null) 'contact_id': contactId,
+      if (receiverName != null) 'receiver_name': receiverName,
+      if (receiverMobile != null) 'receiver_mobile': receiverMobile,
+      if (senderName != null) 'sender_name': senderName,
+      if (amount != null) 'amount': amount,
+      if (paymentDate != null) 'payment_date': paymentDate,
+      if (paymentTime != null) 'payment_time': paymentTime,
+      if (status != null) 'status': status,
+      if (paymentChannel != null) 'payment_channel': paymentChannel,
+      if (sourceApp != null) 'source_app': sourceApp,
+      if (utrReference != null) 'utr_reference': utrReference,
+      if (upiIdUsed != null) 'upi_id_used': upiIdUsed,
+      if (screenshotPath != null) 'screenshot_path': screenshotPath,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankPaymentsTableCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? beneficiaryId,
+      Value<String?>? contactId,
+      Value<String?>? receiverName,
+      Value<String?>? receiverMobile,
+      Value<String?>? senderName,
+      Value<double>? amount,
+      Value<String>? paymentDate,
+      Value<String?>? paymentTime,
+      Value<String>? status,
+      Value<String>? paymentChannel,
+      Value<String?>? sourceApp,
+      Value<String?>? utrReference,
+      Value<String?>? upiIdUsed,
+      Value<String?>? screenshotPath,
+      Value<String?>? notes,
+      Value<String>? createdAt,
+      Value<String>? updatedAt,
+      Value<String?>? syncedAt,
+      Value<bool>? isDeleted,
+      Value<int>? rowid}) {
+    return BankPaymentsTableCompanion(
+      id: id ?? this.id,
+      beneficiaryId: beneficiaryId ?? this.beneficiaryId,
+      contactId: contactId ?? this.contactId,
+      receiverName: receiverName ?? this.receiverName,
+      receiverMobile: receiverMobile ?? this.receiverMobile,
+      senderName: senderName ?? this.senderName,
+      amount: amount ?? this.amount,
+      paymentDate: paymentDate ?? this.paymentDate,
+      paymentTime: paymentTime ?? this.paymentTime,
+      status: status ?? this.status,
+      paymentChannel: paymentChannel ?? this.paymentChannel,
+      sourceApp: sourceApp ?? this.sourceApp,
+      utrReference: utrReference ?? this.utrReference,
+      upiIdUsed: upiIdUsed ?? this.upiIdUsed,
+      screenshotPath: screenshotPath ?? this.screenshotPath,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (beneficiaryId.present) {
+      map['beneficiary_id'] = Variable<String>(beneficiaryId.value);
+    }
+    if (contactId.present) {
+      map['contact_id'] = Variable<String>(contactId.value);
+    }
+    if (receiverName.present) {
+      map['receiver_name'] = Variable<String>(receiverName.value);
+    }
+    if (receiverMobile.present) {
+      map['receiver_mobile'] = Variable<String>(receiverMobile.value);
+    }
+    if (senderName.present) {
+      map['sender_name'] = Variable<String>(senderName.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (paymentDate.present) {
+      map['payment_date'] = Variable<String>(paymentDate.value);
+    }
+    if (paymentTime.present) {
+      map['payment_time'] = Variable<String>(paymentTime.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (paymentChannel.present) {
+      map['payment_channel'] = Variable<String>(paymentChannel.value);
+    }
+    if (sourceApp.present) {
+      map['source_app'] = Variable<String>(sourceApp.value);
+    }
+    if (utrReference.present) {
+      map['utr_reference'] = Variable<String>(utrReference.value);
+    }
+    if (upiIdUsed.present) {
+      map['upi_id_used'] = Variable<String>(upiIdUsed.value);
+    }
+    if (screenshotPath.present) {
+      map['screenshot_path'] = Variable<String>(screenshotPath.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<String>(syncedAt.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankPaymentsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('beneficiaryId: $beneficiaryId, ')
+          ..write('contactId: $contactId, ')
+          ..write('receiverName: $receiverName, ')
+          ..write('receiverMobile: $receiverMobile, ')
+          ..write('senderName: $senderName, ')
+          ..write('amount: $amount, ')
+          ..write('paymentDate: $paymentDate, ')
+          ..write('paymentTime: $paymentTime, ')
+          ..write('status: $status, ')
+          ..write('paymentChannel: $paymentChannel, ')
+          ..write('sourceApp: $sourceApp, ')
+          ..write('utrReference: $utrReference, ')
+          ..write('upiIdUsed: $upiIdUsed, ')
+          ..write('screenshotPath: $screenshotPath, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -4387,6 +6953,11 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
       $AttendancesTableTable(this);
   late final $EmployeePaymentsTableTable employeePaymentsTable =
       $EmployeePaymentsTableTable(this);
+  late final $ContactsTableTable contactsTable = $ContactsTableTable(this);
+  late final $BeneficiariesTableTable beneficiariesTable =
+      $BeneficiariesTableTable(this);
+  late final $BankPaymentsTableTable bankPaymentsTable =
+      $BankPaymentsTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4398,7 +6969,10 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
         syncQueueTable,
         employeesTable,
         attendancesTable,
-        employeePaymentsTable
+        employeePaymentsTable,
+        contactsTable,
+        beneficiariesTable,
+        bankPaymentsTable
       ];
 }
 
@@ -5370,6 +7944,9 @@ typedef $$EmployeesTableTableCreateCompanionBuilder = EmployeesTableCompanion
   Value<String> employeeType,
   Value<String?> teamGroup,
   Value<bool> isActive,
+  Value<String?> leftDate,
+  Value<String?> leaveReason,
+  Value<bool> isDeleted,
   Value<String?> emergencyContact,
   Value<String?> notes,
   required String createdAt,
@@ -5390,6 +7967,9 @@ typedef $$EmployeesTableTableUpdateCompanionBuilder = EmployeesTableCompanion
   Value<String> employeeType,
   Value<String?> teamGroup,
   Value<bool> isActive,
+  Value<String?> leftDate,
+  Value<String?> leaveReason,
+  Value<bool> isDeleted,
   Value<String?> emergencyContact,
   Value<String?> notes,
   Value<String> createdAt,
@@ -5427,6 +8007,9 @@ class $$EmployeesTableTableTableManager extends RootTableManager<
             Value<String> employeeType = const Value.absent(),
             Value<String?> teamGroup = const Value.absent(),
             Value<bool> isActive = const Value.absent(),
+            Value<String?> leftDate = const Value.absent(),
+            Value<String?> leaveReason = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<String?> emergencyContact = const Value.absent(),
             Value<String?> notes = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
@@ -5446,6 +8029,9 @@ class $$EmployeesTableTableTableManager extends RootTableManager<
             employeeType: employeeType,
             teamGroup: teamGroup,
             isActive: isActive,
+            leftDate: leftDate,
+            leaveReason: leaveReason,
+            isDeleted: isDeleted,
             emergencyContact: emergencyContact,
             notes: notes,
             createdAt: createdAt,
@@ -5465,6 +8051,9 @@ class $$EmployeesTableTableTableManager extends RootTableManager<
             Value<String> employeeType = const Value.absent(),
             Value<String?> teamGroup = const Value.absent(),
             Value<bool> isActive = const Value.absent(),
+            Value<String?> leftDate = const Value.absent(),
+            Value<String?> leaveReason = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<String?> emergencyContact = const Value.absent(),
             Value<String?> notes = const Value.absent(),
             required String createdAt,
@@ -5484,6 +8073,9 @@ class $$EmployeesTableTableTableManager extends RootTableManager<
             employeeType: employeeType,
             teamGroup: teamGroup,
             isActive: isActive,
+            leftDate: leftDate,
+            leaveReason: leaveReason,
+            isDeleted: isDeleted,
             emergencyContact: emergencyContact,
             notes: notes,
             createdAt: createdAt,
@@ -5549,6 +8141,21 @@ class $$EmployeesTableTableFilterComposer
 
   ColumnFilters<bool> get isActive => $state.composableBuilder(
       column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get leftDate => $state.composableBuilder(
+      column: $state.table.leftDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get leaveReason => $state.composableBuilder(
+      column: $state.table.leaveReason,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
@@ -5665,6 +8272,21 @@ class $$EmployeesTableTableOrderingComposer
 
   ColumnOrderings<bool> get isActive => $state.composableBuilder(
       column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get leftDate => $state.composableBuilder(
+      column: $state.table.leftDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get leaveReason => $state.composableBuilder(
+      column: $state.table.leaveReason,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
@@ -6238,6 +8860,1008 @@ class $$EmployeePaymentsTableTableOrderingComposer
   }
 }
 
+typedef $$ContactsTableTableCreateCompanionBuilder = ContactsTableCompanion
+    Function({
+  required String id,
+  required String name,
+  required String phone,
+  Value<String?> altPhone,
+  Value<String?> organization,
+  Value<String?> upiId,
+  Value<String?> linkedBeneficiaryId,
+  Value<String?> linkedPartyId,
+  Value<String?> notes,
+  Value<bool> isActive,
+  required String createdAt,
+  required String updatedAt,
+  Value<String?> syncedAt,
+  Value<bool> isDeleted,
+  Value<int> rowid,
+});
+typedef $$ContactsTableTableUpdateCompanionBuilder = ContactsTableCompanion
+    Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> phone,
+  Value<String?> altPhone,
+  Value<String?> organization,
+  Value<String?> upiId,
+  Value<String?> linkedBeneficiaryId,
+  Value<String?> linkedPartyId,
+  Value<String?> notes,
+  Value<bool> isActive,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+  Value<String?> syncedAt,
+  Value<bool> isDeleted,
+  Value<int> rowid,
+});
+
+class $$ContactsTableTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $ContactsTableTable,
+    ContactsTableData,
+    $$ContactsTableTableFilterComposer,
+    $$ContactsTableTableOrderingComposer,
+    $$ContactsTableTableCreateCompanionBuilder,
+    $$ContactsTableTableUpdateCompanionBuilder> {
+  $$ContactsTableTableTableManager(
+      _$LocalDatabase db, $ContactsTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$ContactsTableTableFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $$ContactsTableTableOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<String> phone = const Value.absent(),
+            Value<String?> altPhone = const Value.absent(),
+            Value<String?> organization = const Value.absent(),
+            Value<String?> upiId = const Value.absent(),
+            Value<String?> linkedBeneficiaryId = const Value.absent(),
+            Value<String?> linkedPartyId = const Value.absent(),
+            Value<String?> notes = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
+            Value<String> updatedAt = const Value.absent(),
+            Value<String?> syncedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ContactsTableCompanion(
+            id: id,
+            name: name,
+            phone: phone,
+            altPhone: altPhone,
+            organization: organization,
+            upiId: upiId,
+            linkedBeneficiaryId: linkedBeneficiaryId,
+            linkedPartyId: linkedPartyId,
+            notes: notes,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            syncedAt: syncedAt,
+            isDeleted: isDeleted,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            required String phone,
+            Value<String?> altPhone = const Value.absent(),
+            Value<String?> organization = const Value.absent(),
+            Value<String?> upiId = const Value.absent(),
+            Value<String?> linkedBeneficiaryId = const Value.absent(),
+            Value<String?> linkedPartyId = const Value.absent(),
+            Value<String?> notes = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            required String createdAt,
+            required String updatedAt,
+            Value<String?> syncedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ContactsTableCompanion.insert(
+            id: id,
+            name: name,
+            phone: phone,
+            altPhone: altPhone,
+            organization: organization,
+            upiId: upiId,
+            linkedBeneficiaryId: linkedBeneficiaryId,
+            linkedPartyId: linkedPartyId,
+            notes: notes,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            syncedAt: syncedAt,
+            isDeleted: isDeleted,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$ContactsTableTableFilterComposer
+    extends FilterComposer<_$LocalDatabase, $ContactsTableTable> {
+  $$ContactsTableTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get phone => $state.composableBuilder(
+      column: $state.table.phone,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get altPhone => $state.composableBuilder(
+      column: $state.table.altPhone,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get organization => $state.composableBuilder(
+      column: $state.table.organization,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get upiId => $state.composableBuilder(
+      column: $state.table.upiId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get linkedBeneficiaryId => $state.composableBuilder(
+      column: $state.table.linkedBeneficiaryId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get linkedPartyId => $state.composableBuilder(
+      column: $state.table.linkedPartyId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isActive => $state.composableBuilder(
+      column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get syncedAt => $state.composableBuilder(
+      column: $state.table.syncedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ComposableFilter bankPaymentsTableRefs(
+      ComposableFilter Function($$BankPaymentsTableTableFilterComposer f) f) {
+    final $$BankPaymentsTableTableFilterComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $state.db.bankPaymentsTable,
+            getReferencedColumn: (t) => t.contactId,
+            builder: (joinBuilder, parentComposers) =>
+                $$BankPaymentsTableTableFilterComposer(ComposerState(
+                    $state.db,
+                    $state.db.bankPaymentsTable,
+                    joinBuilder,
+                    parentComposers)));
+    return f(composer);
+  }
+}
+
+class $$ContactsTableTableOrderingComposer
+    extends OrderingComposer<_$LocalDatabase, $ContactsTableTable> {
+  $$ContactsTableTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get phone => $state.composableBuilder(
+      column: $state.table.phone,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get altPhone => $state.composableBuilder(
+      column: $state.table.altPhone,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get organization => $state.composableBuilder(
+      column: $state.table.organization,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get upiId => $state.composableBuilder(
+      column: $state.table.upiId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get linkedBeneficiaryId => $state.composableBuilder(
+      column: $state.table.linkedBeneficiaryId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get linkedPartyId => $state.composableBuilder(
+      column: $state.table.linkedPartyId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isActive => $state.composableBuilder(
+      column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get syncedAt => $state.composableBuilder(
+      column: $state.table.syncedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
+typedef $$BeneficiariesTableTableCreateCompanionBuilder
+    = BeneficiariesTableCompanion Function({
+  required String id,
+  required String beneficiaryName,
+  required String nickName,
+  required String accountNumber,
+  Value<String?> ifscCode,
+  Value<String?> bankName,
+  Value<String?> upiId,
+  Value<String?> phone,
+  Value<String?> linkedPartyId,
+  Value<String?> notes,
+  Value<bool> isActive,
+  required String createdAt,
+  required String updatedAt,
+  Value<String?> syncedAt,
+  Value<bool> isDeleted,
+  Value<int> rowid,
+});
+typedef $$BeneficiariesTableTableUpdateCompanionBuilder
+    = BeneficiariesTableCompanion Function({
+  Value<String> id,
+  Value<String> beneficiaryName,
+  Value<String> nickName,
+  Value<String> accountNumber,
+  Value<String?> ifscCode,
+  Value<String?> bankName,
+  Value<String?> upiId,
+  Value<String?> phone,
+  Value<String?> linkedPartyId,
+  Value<String?> notes,
+  Value<bool> isActive,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+  Value<String?> syncedAt,
+  Value<bool> isDeleted,
+  Value<int> rowid,
+});
+
+class $$BeneficiariesTableTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $BeneficiariesTableTable,
+    BeneficiariesTableData,
+    $$BeneficiariesTableTableFilterComposer,
+    $$BeneficiariesTableTableOrderingComposer,
+    $$BeneficiariesTableTableCreateCompanionBuilder,
+    $$BeneficiariesTableTableUpdateCompanionBuilder> {
+  $$BeneficiariesTableTableTableManager(
+      _$LocalDatabase db, $BeneficiariesTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$BeneficiariesTableTableFilterComposer(ComposerState(db, table)),
+          orderingComposer: $$BeneficiariesTableTableOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> beneficiaryName = const Value.absent(),
+            Value<String> nickName = const Value.absent(),
+            Value<String> accountNumber = const Value.absent(),
+            Value<String?> ifscCode = const Value.absent(),
+            Value<String?> bankName = const Value.absent(),
+            Value<String?> upiId = const Value.absent(),
+            Value<String?> phone = const Value.absent(),
+            Value<String?> linkedPartyId = const Value.absent(),
+            Value<String?> notes = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
+            Value<String> updatedAt = const Value.absent(),
+            Value<String?> syncedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BeneficiariesTableCompanion(
+            id: id,
+            beneficiaryName: beneficiaryName,
+            nickName: nickName,
+            accountNumber: accountNumber,
+            ifscCode: ifscCode,
+            bankName: bankName,
+            upiId: upiId,
+            phone: phone,
+            linkedPartyId: linkedPartyId,
+            notes: notes,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            syncedAt: syncedAt,
+            isDeleted: isDeleted,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String beneficiaryName,
+            required String nickName,
+            required String accountNumber,
+            Value<String?> ifscCode = const Value.absent(),
+            Value<String?> bankName = const Value.absent(),
+            Value<String?> upiId = const Value.absent(),
+            Value<String?> phone = const Value.absent(),
+            Value<String?> linkedPartyId = const Value.absent(),
+            Value<String?> notes = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            required String createdAt,
+            required String updatedAt,
+            Value<String?> syncedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BeneficiariesTableCompanion.insert(
+            id: id,
+            beneficiaryName: beneficiaryName,
+            nickName: nickName,
+            accountNumber: accountNumber,
+            ifscCode: ifscCode,
+            bankName: bankName,
+            upiId: upiId,
+            phone: phone,
+            linkedPartyId: linkedPartyId,
+            notes: notes,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            syncedAt: syncedAt,
+            isDeleted: isDeleted,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$BeneficiariesTableTableFilterComposer
+    extends FilterComposer<_$LocalDatabase, $BeneficiariesTableTable> {
+  $$BeneficiariesTableTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get beneficiaryName => $state.composableBuilder(
+      column: $state.table.beneficiaryName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get nickName => $state.composableBuilder(
+      column: $state.table.nickName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get accountNumber => $state.composableBuilder(
+      column: $state.table.accountNumber,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get ifscCode => $state.composableBuilder(
+      column: $state.table.ifscCode,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get bankName => $state.composableBuilder(
+      column: $state.table.bankName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get upiId => $state.composableBuilder(
+      column: $state.table.upiId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get phone => $state.composableBuilder(
+      column: $state.table.phone,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get linkedPartyId => $state.composableBuilder(
+      column: $state.table.linkedPartyId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isActive => $state.composableBuilder(
+      column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get syncedAt => $state.composableBuilder(
+      column: $state.table.syncedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ComposableFilter bankPaymentsTableRefs(
+      ComposableFilter Function($$BankPaymentsTableTableFilterComposer f) f) {
+    final $$BankPaymentsTableTableFilterComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $state.db.bankPaymentsTable,
+            getReferencedColumn: (t) => t.beneficiaryId,
+            builder: (joinBuilder, parentComposers) =>
+                $$BankPaymentsTableTableFilterComposer(ComposerState(
+                    $state.db,
+                    $state.db.bankPaymentsTable,
+                    joinBuilder,
+                    parentComposers)));
+    return f(composer);
+  }
+}
+
+class $$BeneficiariesTableTableOrderingComposer
+    extends OrderingComposer<_$LocalDatabase, $BeneficiariesTableTable> {
+  $$BeneficiariesTableTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get beneficiaryName => $state.composableBuilder(
+      column: $state.table.beneficiaryName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get nickName => $state.composableBuilder(
+      column: $state.table.nickName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get accountNumber => $state.composableBuilder(
+      column: $state.table.accountNumber,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get ifscCode => $state.composableBuilder(
+      column: $state.table.ifscCode,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get bankName => $state.composableBuilder(
+      column: $state.table.bankName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get upiId => $state.composableBuilder(
+      column: $state.table.upiId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get phone => $state.composableBuilder(
+      column: $state.table.phone,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get linkedPartyId => $state.composableBuilder(
+      column: $state.table.linkedPartyId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isActive => $state.composableBuilder(
+      column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get syncedAt => $state.composableBuilder(
+      column: $state.table.syncedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
+typedef $$BankPaymentsTableTableCreateCompanionBuilder
+    = BankPaymentsTableCompanion Function({
+  required String id,
+  Value<String?> beneficiaryId,
+  Value<String?> contactId,
+  Value<String?> receiverName,
+  Value<String?> receiverMobile,
+  Value<String?> senderName,
+  required double amount,
+  required String paymentDate,
+  Value<String?> paymentTime,
+  Value<String> status,
+  Value<String> paymentChannel,
+  Value<String?> sourceApp,
+  Value<String?> utrReference,
+  Value<String?> upiIdUsed,
+  Value<String?> screenshotPath,
+  Value<String?> notes,
+  required String createdAt,
+  required String updatedAt,
+  Value<String?> syncedAt,
+  Value<bool> isDeleted,
+  Value<int> rowid,
+});
+typedef $$BankPaymentsTableTableUpdateCompanionBuilder
+    = BankPaymentsTableCompanion Function({
+  Value<String> id,
+  Value<String?> beneficiaryId,
+  Value<String?> contactId,
+  Value<String?> receiverName,
+  Value<String?> receiverMobile,
+  Value<String?> senderName,
+  Value<double> amount,
+  Value<String> paymentDate,
+  Value<String?> paymentTime,
+  Value<String> status,
+  Value<String> paymentChannel,
+  Value<String?> sourceApp,
+  Value<String?> utrReference,
+  Value<String?> upiIdUsed,
+  Value<String?> screenshotPath,
+  Value<String?> notes,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+  Value<String?> syncedAt,
+  Value<bool> isDeleted,
+  Value<int> rowid,
+});
+
+class $$BankPaymentsTableTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $BankPaymentsTableTable,
+    BankPaymentsTableData,
+    $$BankPaymentsTableTableFilterComposer,
+    $$BankPaymentsTableTableOrderingComposer,
+    $$BankPaymentsTableTableCreateCompanionBuilder,
+    $$BankPaymentsTableTableUpdateCompanionBuilder> {
+  $$BankPaymentsTableTableTableManager(
+      _$LocalDatabase db, $BankPaymentsTableTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$BankPaymentsTableTableFilterComposer(ComposerState(db, table)),
+          orderingComposer: $$BankPaymentsTableTableOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> beneficiaryId = const Value.absent(),
+            Value<String?> contactId = const Value.absent(),
+            Value<String?> receiverName = const Value.absent(),
+            Value<String?> receiverMobile = const Value.absent(),
+            Value<String?> senderName = const Value.absent(),
+            Value<double> amount = const Value.absent(),
+            Value<String> paymentDate = const Value.absent(),
+            Value<String?> paymentTime = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> paymentChannel = const Value.absent(),
+            Value<String?> sourceApp = const Value.absent(),
+            Value<String?> utrReference = const Value.absent(),
+            Value<String?> upiIdUsed = const Value.absent(),
+            Value<String?> screenshotPath = const Value.absent(),
+            Value<String?> notes = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
+            Value<String> updatedAt = const Value.absent(),
+            Value<String?> syncedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BankPaymentsTableCompanion(
+            id: id,
+            beneficiaryId: beneficiaryId,
+            contactId: contactId,
+            receiverName: receiverName,
+            receiverMobile: receiverMobile,
+            senderName: senderName,
+            amount: amount,
+            paymentDate: paymentDate,
+            paymentTime: paymentTime,
+            status: status,
+            paymentChannel: paymentChannel,
+            sourceApp: sourceApp,
+            utrReference: utrReference,
+            upiIdUsed: upiIdUsed,
+            screenshotPath: screenshotPath,
+            notes: notes,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            syncedAt: syncedAt,
+            isDeleted: isDeleted,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> beneficiaryId = const Value.absent(),
+            Value<String?> contactId = const Value.absent(),
+            Value<String?> receiverName = const Value.absent(),
+            Value<String?> receiverMobile = const Value.absent(),
+            Value<String?> senderName = const Value.absent(),
+            required double amount,
+            required String paymentDate,
+            Value<String?> paymentTime = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<String> paymentChannel = const Value.absent(),
+            Value<String?> sourceApp = const Value.absent(),
+            Value<String?> utrReference = const Value.absent(),
+            Value<String?> upiIdUsed = const Value.absent(),
+            Value<String?> screenshotPath = const Value.absent(),
+            Value<String?> notes = const Value.absent(),
+            required String createdAt,
+            required String updatedAt,
+            Value<String?> syncedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BankPaymentsTableCompanion.insert(
+            id: id,
+            beneficiaryId: beneficiaryId,
+            contactId: contactId,
+            receiverName: receiverName,
+            receiverMobile: receiverMobile,
+            senderName: senderName,
+            amount: amount,
+            paymentDate: paymentDate,
+            paymentTime: paymentTime,
+            status: status,
+            paymentChannel: paymentChannel,
+            sourceApp: sourceApp,
+            utrReference: utrReference,
+            upiIdUsed: upiIdUsed,
+            screenshotPath: screenshotPath,
+            notes: notes,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            syncedAt: syncedAt,
+            isDeleted: isDeleted,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$BankPaymentsTableTableFilterComposer
+    extends FilterComposer<_$LocalDatabase, $BankPaymentsTableTable> {
+  $$BankPaymentsTableTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get receiverName => $state.composableBuilder(
+      column: $state.table.receiverName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get receiverMobile => $state.composableBuilder(
+      column: $state.table.receiverMobile,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get senderName => $state.composableBuilder(
+      column: $state.table.senderName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<double> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get paymentDate => $state.composableBuilder(
+      column: $state.table.paymentDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get paymentTime => $state.composableBuilder(
+      column: $state.table.paymentTime,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get paymentChannel => $state.composableBuilder(
+      column: $state.table.paymentChannel,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get sourceApp => $state.composableBuilder(
+      column: $state.table.sourceApp,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get utrReference => $state.composableBuilder(
+      column: $state.table.utrReference,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get upiIdUsed => $state.composableBuilder(
+      column: $state.table.upiIdUsed,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get screenshotPath => $state.composableBuilder(
+      column: $state.table.screenshotPath,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get syncedAt => $state.composableBuilder(
+      column: $state.table.syncedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $$BeneficiariesTableTableFilterComposer get beneficiaryId {
+    final $$BeneficiariesTableTableFilterComposer composer = $state
+        .composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.beneficiaryId,
+            referencedTable: $state.db.beneficiariesTable,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$BeneficiariesTableTableFilterComposer(ComposerState(
+                    $state.db,
+                    $state.db.beneficiariesTable,
+                    joinBuilder,
+                    parentComposers)));
+    return composer;
+  }
+
+  $$ContactsTableTableFilterComposer get contactId {
+    final $$ContactsTableTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.contactId,
+        referencedTable: $state.db.contactsTable,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $$ContactsTableTableFilterComposer(ComposerState($state.db,
+                $state.db.contactsTable, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+class $$BankPaymentsTableTableOrderingComposer
+    extends OrderingComposer<_$LocalDatabase, $BankPaymentsTableTable> {
+  $$BankPaymentsTableTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get receiverName => $state.composableBuilder(
+      column: $state.table.receiverName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get receiverMobile => $state.composableBuilder(
+      column: $state.table.receiverMobile,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get senderName => $state.composableBuilder(
+      column: $state.table.senderName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<double> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get paymentDate => $state.composableBuilder(
+      column: $state.table.paymentDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get paymentTime => $state.composableBuilder(
+      column: $state.table.paymentTime,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get paymentChannel => $state.composableBuilder(
+      column: $state.table.paymentChannel,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get sourceApp => $state.composableBuilder(
+      column: $state.table.sourceApp,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get utrReference => $state.composableBuilder(
+      column: $state.table.utrReference,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get upiIdUsed => $state.composableBuilder(
+      column: $state.table.upiIdUsed,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get screenshotPath => $state.composableBuilder(
+      column: $state.table.screenshotPath,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get syncedAt => $state.composableBuilder(
+      column: $state.table.syncedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isDeleted => $state.composableBuilder(
+      column: $state.table.isDeleted,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $$BeneficiariesTableTableOrderingComposer get beneficiaryId {
+    final $$BeneficiariesTableTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.beneficiaryId,
+            referencedTable: $state.db.beneficiariesTable,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$BeneficiariesTableTableOrderingComposer(ComposerState(
+                    $state.db,
+                    $state.db.beneficiariesTable,
+                    joinBuilder,
+                    parentComposers)));
+    return composer;
+  }
+
+  $$ContactsTableTableOrderingComposer get contactId {
+    final $$ContactsTableTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.contactId,
+            referencedTable: $state.db.contactsTable,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$ContactsTableTableOrderingComposer(ComposerState($state.db,
+                    $state.db.contactsTable, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
@@ -6255,4 +9879,10 @@ class $LocalDatabaseManager {
       $$AttendancesTableTableTableManager(_db, _db.attendancesTable);
   $$EmployeePaymentsTableTableTableManager get employeePaymentsTable =>
       $$EmployeePaymentsTableTableTableManager(_db, _db.employeePaymentsTable);
+  $$ContactsTableTableTableManager get contactsTable =>
+      $$ContactsTableTableTableManager(_db, _db.contactsTable);
+  $$BeneficiariesTableTableTableManager get beneficiariesTable =>
+      $$BeneficiariesTableTableTableManager(_db, _db.beneficiariesTable);
+  $$BankPaymentsTableTableTableManager get bankPaymentsTable =>
+      $$BankPaymentsTableTableTableManager(_db, _db.bankPaymentsTable);
 }

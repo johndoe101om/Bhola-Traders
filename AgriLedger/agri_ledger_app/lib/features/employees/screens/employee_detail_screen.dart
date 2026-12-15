@@ -11,8 +11,10 @@ import '../../../data/repositories/providers.dart';
 import '../../../services/printing/print_service.dart';
 import '../../../services/attendance_share_service.dart';
 import '../../receipts/screens/printer_setup_screen.dart';
+import '../widgets/employee_exit_dialogs.dart';
 import 'add_employee_screen.dart';
 import 'attendance_calendar_screen.dart';
+import 'attendance_screen.dart';
 import 'employee_payment_screen.dart';
 
 class EmployeeDetailScreen extends ConsumerStatefulWidget {
@@ -150,7 +152,8 @@ class _EmployeeDetailScreenState extends ConsumerState<EmployeeDetailScreen>
     buffer.writeln('💸 दिया गया भुगतान: ₹${paid.toStringAsFixed(0)}');
     buffer.writeln('--------------------------------');
     if (balance > 0) {
-      buffer.writeln('📌 *बकाया देना है (Due):* ₹${balance.toStringAsFixed(0)}');
+      buffer
+          .writeln('📌 *बकाया देना है (Due):* ₹${balance.toStringAsFixed(0)}');
     } else if (balance < 0) {
       buffer.writeln(
           '📌 *एडवांस बाकी है (Advance):* ₹${balance.abs().toStringAsFixed(0)}');
@@ -390,25 +393,50 @@ class _EmployeeDetailScreenState extends ConsumerState<EmployeeDetailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final employeesAsync = ref.watch(employeesStreamProvider(''));
+    final employeeAsync =
+        ref.watch(employeeByIdStreamProvider(widget.employeeId));
     final ledgerAsync = ref.watch(employeeLedgerProvider(widget.employeeId));
 
-    final employee = employeesAsync.maybeWhen(
-      data: (list) => list.where((e) => e.id == widget.employeeId).firstOrNull,
-      orElse: () => null,
-    );
+    final employee = employeeAsync.valueOrNull;
 
-    if (employee == null) {
+    if (employeeAsync.isLoading && employee == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('स्टाफ विवरण / Employee Detail')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
+    if (employee == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('स्टाफ विवरण / Employee Detail')),
+        body: const Center(
+          child: Text('कर्मचारी नहीं मिला / Employee not found',
+              style: TextStyle(fontSize: 16, color: AppTheme.textSecondary)),
+        ),
+      );
+    }
+
+    final isLeft = !employee.isActive;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(employee.name),
         actions: [
+          if (employee.isActive)
+            IconButton(
+              icon:
+                  const Icon(Icons.checklist_rtl_rounded, color: Colors.white),
+              tooltip: 'हाजिरी भरें / Mark Attendance',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        AttendanceScreen(initialEmployeeId: employee.id),
+                  ),
+                );
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.receipt_long_rounded, color: Colors.white),
             tooltip: 'वेतन पर्ची / Payslip',
@@ -427,17 +455,93 @@ class _EmployeeDetailScreenState extends ConsumerState<EmployeeDetailScreen>
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.edit_rounded, color: Colors.white),
-            tooltip: 'Edit Profile',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) =>
-                        AddEmployeeScreen(employeeTableData: employee)),
-              );
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+            onSelected: (val) async {
+              if (val == 'edit') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          AddEmployeeScreen(employeeTableData: employee)),
+                );
+              } else if (val == 'mark_left') {
+                await showMarkEmployeeLeftDialog(context, ref, employee);
+              } else if (val == 'rejoin') {
+                await showRejoinEmployeeDialog(context, ref, employee);
+              } else if (val == 'delete') {
+                final confirm = await confirmDialog(
+                  context,
+                  title: 'हटाएं? / Delete?',
+                  message: 'क्या आप वाकई ${employee.name} को हटाना चाहते हैं?',
+                );
+                if (!confirm || !context.mounted) return;
+                try {
+                  await ref
+                      .read(appRepositoryProvider)
+                      .deleteEmployee(employee.id);
+                  if (context.mounted) {
+                    showSuccess(context, 'हटा दिया गया / Deleted');
+                    Navigator.pop(context);
+                  }
+                } catch (e) {
+                  debugPrint('[EmployeeDetail] Delete employee error: $e');
+                  if (context.mounted) {
+                    showError(context,
+                        'हटाने में त्रुटि / Could not delete employee');
+                  }
+                }
+              }
             },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_rounded, color: AppTheme.primary, size: 20),
+                    SizedBox(width: 8),
+                    Text('एडिट करें / Edit Profile'),
+                  ],
+                ),
+              ),
+              if (employee.isActive)
+                PopupMenuItem(
+                  value: 'mark_left',
+                  child: Row(
+                    children: [
+                      Icon(Icons.person_off_rounded,
+                          color: Colors.orange.shade800, size: 20),
+                      const SizedBox(width: 8),
+                      Text('काम छोड़ा / Mark Left',
+                          style: TextStyle(color: Colors.orange.shade800)),
+                    ],
+                  ),
+                )
+              else
+                const PopupMenuItem(
+                  value: 'rejoin',
+                  child: Row(
+                    children: [
+                      Icon(Icons.person_add_alt_1_rounded,
+                          color: AppTheme.moneyIn, size: 20),
+                      SizedBox(width: 8),
+                      Text('वापस जोड़ें / Rejoin Work',
+                          style: TextStyle(color: AppTheme.moneyIn)),
+                    ],
+                  ),
+                ),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline_rounded,
+                        color: Colors.red, size: 20),
+                    SizedBox(width: 8),
+                    Text('हटाएं / Delete', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -526,7 +630,7 @@ class _EmployeeDetailScreenState extends ConsumerState<EmployeeDetailScreen>
                       ),
                       const SizedBox(height: 14),
 
-                      // Quick Action Row (WhatsApp, Pay)
+                      // Quick Action Row (WhatsApp, Pay, Mark Left / Rejoin)
                       Row(
                         children: [
                           if (employee.phone != null &&
@@ -535,11 +639,11 @@ class _EmployeeDetailScreenState extends ConsumerState<EmployeeDetailScreen>
                               child: OutlinedButton.icon(
                                 icon: const Icon(Icons.share,
                                     size: 16, color: Color(0xFF25D366)),
-                                label: const Text('WhatsApp / SMS',
+                                label: const Text('Share',
                                     style: TextStyle(fontSize: 12)),
                                 onPressed: () {
-                                  _showShareWorkerSummaryDialog(
-                                      context, employee, ledgerAsync.valueOrNull);
+                                  _showShareWorkerSummaryDialog(context,
+                                      employee, ledgerAsync.valueOrNull);
                                 },
                               ),
                             ),
@@ -565,11 +669,86 @@ class _EmployeeDetailScreenState extends ConsumerState<EmployeeDetailScreen>
                               },
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: isLeft
+                                ? ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.moneyIn,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    icon: const Icon(
+                                        Icons.person_add_alt_1_rounded,
+                                        size: 16),
+                                    label: const Text('वापस जोड़ें',
+                                        style: TextStyle(fontSize: 12)),
+                                    onPressed: () => showRejoinEmployeeDialog(
+                                        context, ref, employee),
+                                  )
+                                : OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.orange.shade800,
+                                      side: BorderSide(
+                                          color: Colors.orange.shade300),
+                                    ),
+                                    icon: const Icon(Icons.person_off_rounded,
+                                        size: 16),
+                                    label: const Text('काम छोड़ा',
+                                        style: TextStyle(fontSize: 12)),
+                                    onPressed: () => showMarkEmployeeLeftDialog(
+                                        context, ref, employee),
+                                  ),
+                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
+
+                if (isLeft)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.orange.shade300),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_off_rounded,
+                            color: Colors.orange.shade800, size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'काम छोड़ दिया / Left Job'
+                                '${employee.leftDate != null && employee.leftDate!.isNotEmpty ? ' • ${formatDateYmd(employee.leftDate!)}' : ''}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.5,
+                                  color: Colors.orange.shade900,
+                                ),
+                              ),
+                              if (employee.leaveReason != null &&
+                                  employee.leaveReason!.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    'कारण: ${employee.leaveReason}',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.orange.shade900),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
                 // ── Financial Ledger Summary Card ──
                 ledgerAsync.when(
@@ -754,11 +933,8 @@ class _EmployeeAttendanceTab extends ConsumerWidget {
     WidgetRef ref,
     AttendancesTableData record,
   ) {
-    final employeesAsync = ref.read(employeesStreamProvider(''));
-    final employee = employeesAsync.maybeWhen(
-      data: (list) => list.where((e) => e.id == employeeId).firstOrNull,
-      orElse: () => null,
-    );
+    final employee =
+        ref.read(employeeByIdStreamProvider(employeeId)).valueOrNull;
 
     showModalBottomSheet(
       context: context,
@@ -781,12 +957,13 @@ class _EmployeeAttendanceTab extends ConsumerWidget {
               ),
               Text(
                 '${record.attendanceDate} — ${AppConstants.attendanceStatusLabels[record.status] ?? record.status}',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               ListTile(
-                leading: const Icon(Icons.edit_rounded, color: AppTheme.primary),
+                leading:
+                    const Icon(Icons.edit_rounded, color: AppTheme.primary),
                 title: const Text('बदलें / Edit',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('हाजिरी स्थिति बदलें'),
@@ -837,7 +1014,8 @@ class _EmployeeAttendanceTab extends ConsumerWidget {
                           .read(appRepositoryProvider)
                           .deleteAttendance(record.id);
                       if (context.mounted) {
-                        showSuccess(context, 'हाजिरी हटा दी गई / Attendance deleted');
+                        showSuccess(
+                            context, 'हाजिरी हटा दी गई / Attendance deleted');
                       }
                     } catch (e) {
                       if (context.mounted) {
@@ -859,143 +1037,14 @@ class _EmployeeAttendanceTab extends ConsumerWidget {
     WidgetRef ref,
     AttendancesTableData record,
   ) {
-    String selectedStatus = record.status;
-    final reasonCtrl =
-        TextEditingController(text: record.absenceReason ?? '');
-    double otHours = record.overtimeHours ?? 2.0;
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 16,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'हाजिरी बदलें / Edit (${record.attendanceDate})',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final status in ['present', 'absent', 'half_day', 'overtime'])
-                      ChoiceChip(
-                        label: Text(
-                          AppConstants.attendanceStatusLabels[status] ?? status,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: selectedStatus == status
-                                ? Colors.white
-                                : AppTheme.textPrimary,
-                          ),
-                        ),
-                        selected: selectedStatus == status,
-                        selectedColor: AppTheme.primary,
-                        onSelected: (sel) {
-                          if (sel) {
-                            setModalState(() => selectedStatus = status);
-                          }
-                        },
-                      ),
-                  ],
-                ),
-                if (selectedStatus == 'absent') ...[
-                  const SizedBox(height: 12),
-                  VoiceTextFormField(
-                    controller: reasonCtrl,
-                    labelText: 'कारण / Reason',
-                    hintText: 'अनुपस्थिति का कारण',
-                  ),
-                ],
-                if (selectedStatus == 'overtime') ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Text('OT घंटे: ', style: TextStyle(fontSize: 14)),
-                      Expanded(
-                        child: Slider(
-                          value: otHours,
-                          min: 0.5,
-                          max: 8.0,
-                          divisions: 15,
-                          label: '${otHours.toStringAsFixed(1)}h',
-                          onChanged: (v) =>
-                              setModalState(() => otHours = v),
-                        ),
-                      ),
-                      Text('${otHours.toStringAsFixed(1)}h',
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    icon: const Icon(Icons.check, size: 18),
-                    label: const Text('सेव करें / Save',
-                        style: TextStyle(fontSize: 15)),
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      try {
-                        final date =
-                            DateTime.tryParse(record.attendanceDate) ??
-                                DateTime.now();
-                        await ref.read(appRepositoryProvider).markAttendance(
-                              employeeId: employeeId,
-                              date: date,
-                              status: selectedStatus,
-                              absenceReason: selectedStatus == 'absent'
-                                  ? reasonCtrl.text.trim()
-                                  : null,
-                              overtimeHours: selectedStatus == 'overtime'
-                                  ? otHours
-                                  : null,
-                            );
-                        if (context.mounted) {
-                          showSuccess(context,
-                              'हाजिरी अपडेट हो गई / Attendance updated');
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          showError(context,
-                              'अपडेट में त्रुटि / Update failed');
-                        }
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      builder: (_) => _EditAttendanceSheet(
+        employeeId: employeeId,
+        record: record,
       ),
     );
   }
@@ -1005,14 +1054,10 @@ class _EmployeeAttendanceTab extends ConsumerWidget {
     WidgetRef ref,
     AttendancesTableData record,
   ) {
-    final employeesAsync = ref.read(employeesStreamProvider(''));
-    final employee = employeesAsync.maybeWhen(
-      data: (list) => list.where((e) => e.id == employeeId).firstOrNull,
-      orElse: () => null,
-    );
+    final employee =
+        ref.read(employeeByIdStreamProvider(employeeId)).valueOrNull;
     if (employee != null) {
-      final date =
-          DateTime.tryParse(record.attendanceDate) ?? DateTime.now();
+      final date = DateTime.tryParse(record.attendanceDate) ?? DateTime.now();
       AttendanceShareService.showShareIndividualDialog(
         context: context,
         employee: employee,
@@ -1060,8 +1105,8 @@ class _EmployeeAttendanceTab extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(10),
                 onTap: () => _showAttendanceActions(context, ref, r),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(
                     children: [
                       Container(
@@ -1189,8 +1234,8 @@ class _EmployeePaymentsTab extends ConsumerWidget {
               ),
               Text(
                 '${formatRupees(payment.amount)} — ${payment.paymentDate}',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               Text(
                 '${payment.paymentMode.toUpperCase()} • ${AppConstants.employeePaymentTypeLabels[payment.paymentType] ?? payment.paymentType}',
@@ -1199,7 +1244,8 @@ class _EmployeePaymentsTab extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               ListTile(
-                leading: const Icon(Icons.edit_rounded, color: AppTheme.primary),
+                leading:
+                    const Icon(Icons.edit_rounded, color: AppTheme.primary),
                 title: const Text('बदलें / Edit',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('भुगतान विवरण बदलें'),
@@ -1262,193 +1308,14 @@ class _EmployeePaymentsTab extends ConsumerWidget {
     WidgetRef ref,
     EmployeePaymentsTableData payment,
   ) {
-    final amountCtrl =
-        TextEditingController(text: payment.amount.toStringAsFixed(0));
-    final notesCtrl = TextEditingController(text: payment.notes ?? '');
-    final refCtrl =
-        TextEditingController(text: payment.referenceNumber ?? '');
-    String selectedMode = payment.paymentMode;
-    String selectedType = payment.paymentType;
-    DateTime payDate =
-        DateTime.tryParse(payment.paymentDate) ?? DateTime.now();
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 16,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'भुगतान बदलें / Edit Payment',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  VoiceTextFormField(
-                    controller: amountCtrl,
-                    keyboardType: TextInputType.number,
-                    isNumeric: true,
-                    labelText: 'राशि / Amount (₹)',
-                    prefixText: '₹ ',
-                    hintText: '0',
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Text('तारीख: ',
-                          style: TextStyle(fontSize: 14)),
-                      TextButton.icon(
-                        icon: const Icon(Icons.calendar_today, size: 16),
-                        label: Text(
-                            '${payDate.year}-${payDate.month.toString().padLeft(2, '0')}-${payDate.day.toString().padLeft(2, '0')}'),
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: payDate,
-                            firstDate: DateTime(2020),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 1)),
-                          );
-                          if (picked != null) {
-                            setModalState(() => payDate = picked);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final mode in ['cash', 'upi', 'bank'])
-                        ChoiceChip(
-                          label: Text(mode.toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: selectedMode == mode
-                                    ? Colors.white
-                                    : AppTheme.textPrimary,
-                              )),
-                          selected: selectedMode == mode,
-                          selectedColor: AppTheme.primary,
-                          onSelected: (sel) {
-                            if (sel) {
-                              setModalState(() => selectedMode = mode);
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final type
-                          in AppConstants.employeePaymentTypes)
-                        ChoiceChip(
-                          label: Text(
-                            AppConstants.employeePaymentTypeLabels[type] ??
-                                type,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: selectedType == type
-                                  ? Colors.white
-                                  : AppTheme.textPrimary,
-                            ),
-                          ),
-                          selected: selectedType == type,
-                          selectedColor: AppTheme.primary,
-                          onSelected: (sel) {
-                            if (sel) {
-                              setModalState(() => selectedType = type);
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  VoiceTextFormField(
-                    controller: notesCtrl,
-                    labelText: 'नोट / Notes',
-                    hintText: 'कोई जरूरी जानकारी...',
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      icon: const Icon(Icons.check, size: 18),
-                      label: const Text('सेव करें / Save',
-                          style: TextStyle(fontSize: 15)),
-                      onPressed: () async {
-                        final amount =
-                            double.tryParse(amountCtrl.text.trim());
-                        if (amount == null || amount <= 0) {
-                          showError(ctx, 'कृपया सही राशि दें / Enter valid amount');
-                          return;
-                        }
-                        Navigator.pop(ctx);
-                        try {
-                          await ref
-                              .read(appRepositoryProvider)
-                              .updateEmployeePayment(
-                                id: payment.id,
-                                employeeId: employeeId,
-                                paymentDate: payDate,
-                                amount: amount,
-                                paymentMode: selectedMode,
-                                paymentType: selectedType,
-                                referenceNumber: refCtrl.text.trim().isEmpty
-                                    ? null
-                                    : refCtrl.text.trim(),
-                                notes: notesCtrl.text.trim().isEmpty
-                                    ? null
-                                    : notesCtrl.text.trim(),
-                              );
-                          if (context.mounted) {
-                            showSuccess(context,
-                                'भुगतान अपडेट हो गया / Payment updated');
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            showError(context,
-                                'अपडेट में त्रुटि / Update failed');
-                          }
-                        }
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      builder: (_) => _EditPaymentSheet(
+        employeeId: employeeId,
+        payment: payment,
       ),
     );
   }
@@ -1458,11 +1325,8 @@ class _EmployeePaymentsTab extends ConsumerWidget {
     WidgetRef ref,
     EmployeePaymentsTableData payment,
   ) {
-    final employeesAsync = ref.read(employeesStreamProvider(''));
-    final employee = employeesAsync.maybeWhen(
-      data: (list) => list.where((e) => e.id == employeeId).firstOrNull,
-      orElse: () => null,
-    );
+    final employee =
+        ref.read(employeeByIdStreamProvider(employeeId)).valueOrNull;
 
     final buffer = StringBuffer();
     buffer.writeln('🌾 *भोला ट्रेडर्स / BHOLA TRADERS* 🌾');
@@ -1475,8 +1339,7 @@ class _EmployeePaymentsTab extends ConsumerWidget {
       }
     }
     buffer.writeln('📅 *तारीख / Date:* ${payment.paymentDate}');
-    buffer.writeln(
-        '💰 *राशि / Amount:* ₹${payment.amount.toStringAsFixed(0)}');
+    buffer.writeln('💰 *राशि / Amount:* ₹${payment.amount.toStringAsFixed(0)}');
     buffer.writeln(
         '💳 *भुगतान माध्यम / Mode:* ${payment.paymentMode.toUpperCase()}');
     buffer.writeln(
@@ -1508,8 +1371,7 @@ class _EmployeePaymentsTab extends ConsumerWidget {
                 children: [
                   const Text(
                     'भुगतान रसीद शेयर करें / Share Receipt',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -1656,8 +1518,8 @@ class _EmployeePaymentsTab extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(10),
                 onTap: () => _showPaymentActions(context, ref, p),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(
                     children: [
                       CircleAvatar(
@@ -1686,8 +1548,7 @@ class _EmployeePaymentsTab extends ConsumerWidget {
                             Text(
                               '${p.paymentDate} • ${p.paymentMode.toUpperCase()} • ${AppConstants.employeePaymentTypeLabels[p.paymentType] ?? p.paymentType}',
                               style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary),
+                                  fontSize: 12, color: AppTheme.textSecondary),
                             ),
                             if (p.notes != null && p.notes!.isNotEmpty)
                               Padding(
@@ -1706,8 +1567,7 @@ class _EmployeePaymentsTab extends ConsumerWidget {
                         ),
                       ),
                       InkWell(
-                        onTap: () =>
-                            _sharePaymentRecord(context, ref, p),
+                        onTap: () => _sharePaymentRecord(context, ref, p),
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.all(6),
@@ -1750,4 +1610,404 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_SliverTabBarDelegate oldDelegate) => false;
+}
+
+class _EditAttendanceSheet extends ConsumerStatefulWidget {
+  final String employeeId;
+  final AttendancesTableData record;
+  const _EditAttendanceSheet({
+    required this.employeeId,
+    required this.record,
+  });
+
+  @override
+  ConsumerState<_EditAttendanceSheet> createState() =>
+      _EditAttendanceSheetState();
+}
+
+class _EditAttendanceSheetState extends ConsumerState<_EditAttendanceSheet> {
+  late String _selectedStatus;
+  late TextEditingController _reasonCtrl;
+  late double _otHours;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedStatus = widget.record.status;
+    _reasonCtrl =
+        TextEditingController(text: widget.record.absenceReason ?? '');
+    _otHours = (widget.record.overtimeHours ?? 2.0).clamp(0.5, 8.0);
+  }
+
+  @override
+  void dispose() {
+    _reasonCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 16,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'हाजिरी बदलें / Edit (${widget.record.attendanceDate})',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final status in [
+                  'present',
+                  'absent',
+                  'half_day',
+                  'overtime'
+                ])
+                  ChoiceChip(
+                    label: Text(
+                      AppConstants.attendanceStatusLabels[status] ?? status,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: _selectedStatus == status
+                            ? Colors.white
+                            : AppTheme.textPrimary,
+                      ),
+                    ),
+                    selected: _selectedStatus == status,
+                    selectedColor: AppTheme.primary,
+                    onSelected: (sel) {
+                      if (sel) setState(() => _selectedStatus = status);
+                    },
+                  ),
+              ],
+            ),
+            if (_selectedStatus == 'absent') ...[
+              const SizedBox(height: 12),
+              VoiceTextFormField(
+                controller: _reasonCtrl,
+                labelText: 'कारण / Reason',
+                hintText: 'अनुपस्थिति का कारण',
+              ),
+            ],
+            if (_selectedStatus == 'overtime') ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('OT घंटे: ', style: TextStyle(fontSize: 14)),
+                  Expanded(
+                    child: Slider(
+                      value: _otHours,
+                      min: 0.5,
+                      max: 8.0,
+                      divisions: 15,
+                      label: '${_otHours.toStringAsFixed(1)}h',
+                      onChanged: (v) => setState(() => _otHours = v),
+                    ),
+                  ),
+                  Text('${_otHours.toStringAsFixed(1)}h',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                icon: const Icon(Icons.check, size: 18),
+                label: Text(_saving ? 'सेव हो रहा है...' : 'सेव करें / Save',
+                    style: const TextStyle(fontSize: 15)),
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        setState(() => _saving = true);
+                        try {
+                          final date =
+                              DateTime.tryParse(widget.record.attendanceDate) ??
+                                  DateTime.now();
+                          await ref.read(appRepositoryProvider).markAttendance(
+                                employeeId: widget.employeeId,
+                                date: date,
+                                status: _selectedStatus,
+                                absenceReason: _selectedStatus == 'absent' &&
+                                        _reasonCtrl.text.trim().isNotEmpty
+                                    ? _reasonCtrl.text.trim()
+                                    : null,
+                                overtimeHours: _selectedStatus == 'overtime'
+                                    ? _otHours
+                                    : null,
+                              );
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            showSuccess(context,
+                                'हाजिरी अपडेट हो गई / Attendance updated');
+                          }
+                        } catch (e) {
+                          debugPrint('[EditAttendanceSheet] error: $e');
+                          if (context.mounted) {
+                            showError(context,
+                                'अपडेट में त्रुटि / Could not update attendance');
+                          }
+                        } finally {
+                          if (mounted) setState(() => _saving = false);
+                        }
+                      },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditPaymentSheet extends ConsumerStatefulWidget {
+  final String employeeId;
+  final EmployeePaymentsTableData payment;
+  const _EditPaymentSheet({
+    required this.employeeId,
+    required this.payment,
+  });
+
+  @override
+  ConsumerState<_EditPaymentSheet> createState() => _EditPaymentSheetState();
+}
+
+class _EditPaymentSheetState extends ConsumerState<_EditPaymentSheet> {
+  late TextEditingController _amountCtrl;
+  late TextEditingController _notesCtrl;
+  late TextEditingController _refCtrl;
+  late String _selectedMode;
+  late String _selectedType;
+  late DateTime _payDate;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountCtrl =
+        TextEditingController(text: widget.payment.amount.toStringAsFixed(0));
+    _notesCtrl = TextEditingController(text: widget.payment.notes ?? '');
+    _refCtrl =
+        TextEditingController(text: widget.payment.referenceNumber ?? '');
+    _selectedMode = widget.payment.paymentMode == 'bank'
+        ? 'bank_transfer'
+        : widget.payment.paymentMode;
+    _selectedType = widget.payment.paymentType;
+    _payDate = DateTime.tryParse(widget.payment.paymentDate) ?? DateTime.now();
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _notesCtrl.dispose();
+    _refCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 16,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'भुगतान बदलें / Edit Payment',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              VoiceTextFormField(
+                controller: _amountCtrl,
+                keyboardType: TextInputType.number,
+                isNumeric: true,
+                labelText: 'राशि / Amount (₹)',
+                prefixText: '₹ ',
+                hintText: '0',
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('तारीख: ', style: TextStyle(fontSize: 14)),
+                  TextButton.icon(
+                    icon: const Icon(Icons.calendar_today, size: 16),
+                    label: Text(
+                        '${_payDate.year}-${_payDate.month.toString().padLeft(2, '0')}-${_payDate.day.toString().padLeft(2, '0')}'),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _payDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now().add(const Duration(days: 30)),
+                      );
+                      if (picked != null) setState(() => _payDate = picked);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final mode in AppConstants.employeePaymentModes)
+                    ChoiceChip(
+                      label: Text(
+                        mode == 'bank_transfer' ? 'BANK' : mode.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _selectedMode == mode
+                              ? Colors.white
+                              : AppTheme.textPrimary,
+                        ),
+                      ),
+                      selected: _selectedMode == mode,
+                      selectedColor: AppTheme.primary,
+                      onSelected: (sel) {
+                        if (sel) setState(() => _selectedMode = mode);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final type in AppConstants.employeePaymentTypes)
+                    ChoiceChip(
+                      label: Text(
+                        AppConstants.employeePaymentTypeLabels[type] ?? type,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _selectedType == type
+                              ? Colors.white
+                              : AppTheme.textPrimary,
+                        ),
+                      ),
+                      selected: _selectedType == type,
+                      selectedColor: AppTheme.primary,
+                      onSelected: (sel) {
+                        if (sel) setState(() => _selectedType = type);
+                      },
+                    ),
+                ],
+              ),
+              if (_selectedMode != 'cash') ...[
+                const SizedBox(height: 12),
+                VoiceTextFormField(
+                  controller: _refCtrl,
+                  labelText: 'यूटीआर / संदर्भ संख्या / Reference No.',
+                  hintText: 'e.g. UPI Ref No.',
+                ),
+              ],
+              const SizedBox(height: 12),
+              VoiceTextFormField(
+                controller: _notesCtrl,
+                labelText: 'नोट / Notes',
+                hintText: 'कोई जरूरी जानकारी...',
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: Text(_saving ? 'सेव हो रहा है...' : 'सेव करें / Save',
+                      style: const TextStyle(fontSize: 15)),
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final amount =
+                              double.tryParse(_amountCtrl.text.trim());
+                          if (amount == null || amount <= 0) {
+                            showError(context,
+                                'कृपया सही राशि दें / Enter valid amount');
+                            return;
+                          }
+                          setState(() => _saving = true);
+                          try {
+                            await ref
+                                .read(appRepositoryProvider)
+                                .updateEmployeePayment(
+                                  id: widget.payment.id,
+                                  employeeId: widget.employeeId,
+                                  paymentDate: _payDate,
+                                  amount: amount,
+                                  paymentMode: _selectedMode,
+                                  paymentType: _selectedType,
+                                  referenceNumber: _refCtrl.text.trim().isEmpty
+                                      ? null
+                                      : _refCtrl.text.trim(),
+                                  notes: _notesCtrl.text.trim().isEmpty
+                                      ? null
+                                      : _notesCtrl.text.trim(),
+                                );
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              showSuccess(context,
+                                  'भुगतान अपडेट हो गया / Payment updated');
+                            }
+                          } catch (e) {
+                            debugPrint('[EditPaymentSheet] error: $e');
+                            if (context.mounted) {
+                              showError(context,
+                                  'अपडेट में त्रुटि / Could not update payment');
+                            }
+                          } finally {
+                            if (mounted) setState(() => _saving = false);
+                          }
+                        },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

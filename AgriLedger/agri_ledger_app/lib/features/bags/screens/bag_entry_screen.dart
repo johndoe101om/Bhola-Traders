@@ -29,7 +29,8 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.partyId != null) _loadParty();
+    final targetPartyId = widget.partyId ?? widget.bag?.partyId;
+    if (targetPartyId != null) _loadParty(targetPartyId);
     if (widget.bag != null) {
       _movement = widget.bag!.movement;
       _qtyCtrl.text = widget.bag!.quantity.toString();
@@ -37,9 +38,15 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
     }
   }
 
-  Future<void> _loadParty() async {
-    final p =
-        await ref.read(appRepositoryProvider).getPartyById(widget.partyId!);
+  @override
+  void dispose() {
+    _qtyCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadParty(String partyId) async {
+    final p = await ref.read(appRepositoryProvider).getPartyById(partyId);
     if (mounted) setState(() => _party = p);
   }
 
@@ -93,6 +100,8 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
         );
         await ref.read(appRepositoryProvider).updateBagMovement(updated);
         if (mounted) {
+          ref.invalidate(partyBagsProvider(updated.partyId));
+          ref.invalidate(totalOutstandingBagsProvider);
           showSuccess(context, 'बोरी एंट्री अपडेट हो गई!');
           Navigator.pop(context, true);
         }
@@ -107,12 +116,17 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
                   : _notesCtrl.text.trim(),
             );
         if (mounted) {
+          ref.invalidate(partyBagsProvider(_party!.id));
+          ref.invalidate(totalOutstandingBagsProvider);
           showSuccess(context, 'बोरी एंट्री सेव हो गई!');
           Navigator.pop(context, true);
         }
       }
     } catch (e) {
-      if (mounted) showError(context, 'Error: $e');
+      debugPrint('[BagEntry] Save error: $e');
+      if (mounted) {
+        showError(context, 'सेव करने में त्रुटि / Could not save bag entry');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -142,11 +156,16 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
     try {
       await ref.read(appRepositoryProvider).deleteBagMovement(widget.bag!.id);
       if (mounted) {
+        ref.invalidate(partyBagsProvider(widget.bag!.partyId));
+        ref.invalidate(totalOutstandingBagsProvider);
         showSuccess(context, 'एंट्री हटा दी गई!');
         Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) showError(context, 'Error: $e');
+      debugPrint('[BagEntry] Delete error: $e');
+      if (mounted) {
+        showError(context, 'हटाने में त्रुटि / Could not delete bag entry');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -168,7 +187,7 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
             ),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,6 +241,41 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
             const SizedBox(height: 24),
 
             // Party
+            if (isEdit && _party != null) ...[
+              const Text('पार्टी / Party',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textSecondary)),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  border: Border.all(color: AppTheme.divider),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(partyTypeIcon(_party!.partyType),
+                        color: AppTheme.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _party!.name,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
             if (!isEdit) ...[
               const Text('पार्टी / Party',
                   style: TextStyle(
@@ -294,7 +348,7 @@ class _BagEntryScreenState extends ConsumerState<BagEntryScreen> {
               hintText: 'वैकल्पिक / Optional',
             ),
 
-            const Spacer(),
+            const SizedBox(height: 28),
 
             SizedBox(
               width: double.infinity,

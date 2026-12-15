@@ -1,10 +1,8 @@
 // lib/features/home/widgets/recent_txn_tile.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../data/repositories/providers.dart';
 import '../../../data/local/local_database.dart';
 
 class RecentTxnTile extends StatelessWidget {
@@ -21,7 +19,7 @@ class RecentTxnTile extends StatelessWidget {
     final dateStr =
         formatDate(DateTime.tryParse(txn.entryDate) ?? DateTime.now());
     final createdAt = tryParseDateTime(txn.createdAt);
-    final timeStr = createdAt != null ? formatTime(createdAt) : '';
+    final timeStr = createdAt != null ? formatTime(createdAt.toLocal()) : '';
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -92,120 +90,6 @@ class RecentTxnTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────
-// lib/features/home/widgets/sync_banner.dart
-// ─────────────────────────────────────────────────────────────────────
-
-class SyncBanner extends ConsumerWidget {
-  const SyncBanner({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final countAsync = ref.watch(syncCountProvider);
-    return countAsync.when(
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
-      data: (count) {
-        if (count == 0) return const SizedBox.shrink();
-        return Container(
-          margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.orange[50],
-            border: Border.all(color: Colors.orange[300]!),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_off_rounded,
-                  color: Colors.orange[700], size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  '$count एंट्री sync बाकी है / $count entries pending sync',
-                  style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.orange[800],
-                      fontWeight: FontWeight.w600),
-                ),
-              ),
-              TextButton(
-                onPressed: () async {
-                  final repo = ref.read(appRepositoryProvider);
-                  final result = await repo.syncNow();
-                  if (context.mounted) {
-                    if (result.success) {
-                      showSuccess(context, '${result.pushed} entries synced!');
-                    } else {
-                      showError(context, result.message ?? 'Sync failed');
-                    }
-                  }
-                },
-                child: const Text('Sync Now',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────
-// Sync icon in AppBar
-// ─────────────────────────────────────────────────────────────────────
-
-class SyncIconButton extends ConsumerWidget {
-  const SyncIconButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final countAsync = ref.watch(syncCountProvider);
-    final count = countAsync.valueOrNull ?? 0;
-
-    return Stack(
-      alignment: Alignment.topRight,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.cloud_sync_rounded, color: Colors.white),
-          onPressed: () async {
-            final repo = ref.read(appRepositoryProvider);
-            final result = await repo.syncNow();
-            if (context.mounted) {
-              if (result.success && result.pushed > 0) {
-                showSuccess(context, '${result.pushed} entries synced!');
-              } else if (!result.success) {
-                showError(context, 'Offline — data saved locally');
-              }
-            }
-          },
-        ),
-        if (count > 0)
-          Positioned(
-            top: 6,
-            right: 6,
-            child: Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                color: Colors.orange[400],
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text('$count',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold)),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

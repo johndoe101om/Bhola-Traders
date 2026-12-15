@@ -104,8 +104,8 @@ public class EmployeePaymentsController : ControllerBase
     public async Task<ActionResult<ApiResponse<EmployeePaymentDetail>>> Create([FromBody] CreateEmployeePaymentRequest req)
     {
         var emp = await _db.Employees.FindAsync(req.EmployeeId);
-        if (emp == null || !emp.IsActive)
-            return BadRequest(ApiResponse<EmployeePaymentDetail>.Fail("Employee not found or inactive."));
+        if (emp == null || emp.IsDeleted)
+            return BadRequest(ApiResponse<EmployeePaymentDetail>.Fail("Employee not found."));
 
         if (req.Amount <= 0)
             return BadRequest(ApiResponse<EmployeePaymentDetail>.Fail("Amount must be greater than zero."));

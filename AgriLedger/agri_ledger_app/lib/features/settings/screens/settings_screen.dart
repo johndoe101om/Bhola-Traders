@@ -169,69 +169,138 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final oldCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
+    final oldFocus = FocusNode();
+    final newFocus = FocusNode();
+    final confirmFocus = FocusNode();
 
     await showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('PIN बदलें / Change PIN'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
+        scrollable: true,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        title: const Row(
           children: [
-            TextField(
-              controller: oldCtrl,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              decoration: const InputDecoration(labelText: 'Current PIN'),
-            ),
-            TextField(
-              controller: newCtrl,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              decoration: const InputDecoration(labelText: 'New PIN'),
-            ),
-            TextField(
-              controller: confirmCtrl,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              decoration: const InputDecoration(labelText: 'Confirm New PIN'),
+            Icon(Icons.lock_rounded, color: AppTheme.primary),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'PIN बदलें / Change PIN',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: oldCtrl,
+                focusNode: oldFocus,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 80),
+                onChanged: (val) {
+                  if (val.length == 4) newFocus.requestFocus();
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Current PIN / वर्तमान PIN',
+                  counterText: '',
+                  prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: newCtrl,
+                focusNode: newFocus,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 80),
+                onChanged: (val) {
+                  if (val.length == 4) confirmFocus.requestFocus();
+                },
+                decoration: const InputDecoration(
+                  labelText: 'New PIN / नया PIN',
+                  counterText: '',
+                  prefixIcon: Icon(Icons.pin_outlined, size: 20),
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: confirmCtrl,
+                focusNode: confirmFocus,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                textInputAction: TextInputAction.done,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
+                decoration: const InputDecoration(
+                  labelText: 'Confirm New PIN / नया PIN दोबारा डालें',
+                  counterText: '',
+                  prefixIcon:
+                      Icon(Icons.check_circle_outline_rounded, size: 20),
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
+            child: const Text('Cancel / रद्द करें'),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
             onPressed: () async {
               try {
                 final prefs = await SharedPreferences.getInstance();
                 final current = prefs.getString('user_pin') ?? '1234';
                 if (oldCtrl.text != current) {
                   if (dialogCtx.mounted) {
-                    showError(dialogCtx, 'Current PIN is wrong');
+                    showError(
+                        dialogCtx, 'Current PIN is wrong / वर्तमान PIN गलत है');
                   }
                   return;
                 }
                 if (newCtrl.text.length != 4) {
                   if (dialogCtx.mounted) {
-                    showError(dialogCtx, 'PIN must be 4 digits');
+                    showError(dialogCtx,
+                        'PIN must be 4 digits / PIN 4 अंकों का होना चाहिए');
                   }
                   return;
                 }
                 if (newCtrl.text != confirmCtrl.text) {
                   if (dialogCtx.mounted) {
-                    showError(dialogCtx, 'PINs do not match');
+                    showError(dialogCtx,
+                        'PINs do not match / दोनों PIN मेल नहीं खा रहे');
                   }
                   return;
                 }
                 await prefs.setString('user_pin', newCtrl.text);
                 if (dialogCtx.mounted) {
                   Navigator.pop(dialogCtx);
-                  showSuccess(context, 'PIN changed successfully!');
+                  showSuccess(context,
+                      'PIN changed successfully! / PIN सफलतापूर्वक बदल गया!');
                 }
               } catch (e) {
                 debugPrint('[Settings] Change PIN error: $e');
@@ -240,7 +309,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 }
               }
             },
-            child: const Text('Change'),
+            child: const Text('Change / बदलें'),
           ),
         ],
       ),
@@ -312,6 +381,17 @@ class _SyncSection extends StatelessWidget {
                                 color: AppTheme.textSecondary,
                               ),
                             ),
+                            if (engine.state.lastError != null &&
+                                engine.state.lastError!.isNotEmpty)
+                              Text(
+                                engine.state.lastError!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppTheme.moneyOut,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -477,8 +557,8 @@ class _SyncSection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Sync engine not ready. Restart app to retry.',
-                    style: TextStyle(
-                        fontSize: 13, color: AppTheme.textSecondary),
+                    style:
+                        TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                   ),
                 ),
               ],

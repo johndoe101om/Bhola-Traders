@@ -28,6 +28,7 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen>
     (label: 'मज़दूर\nLabour', type: 'labour'),
     (label: 'ड्राइवर\nDriver', type: 'driver'),
     (label: 'सुपरवाइज़र\nSupervisor', type: 'supervisor'),
+    (label: 'काम छोड़े\nLeft', type: 'left'),
   ];
 
   @override
@@ -48,13 +49,20 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen>
         message: 'रिपोर्ट तैयार हो रही है / Generating Monthly Report...');
     try {
       final repo = ref.read(appRepositoryProvider);
-      final employees = await repo.getEmployees();
+      final allEmployees = await repo.getEmployees(includeInactive: true);
       final now = DateTime.now();
       final from = DateTime(now.year, now.month, 1);
       final to = DateTime(now.year, now.month + 1, 0);
 
       final attendances = await repo.getAttendanceInRange(from: from, to: to);
       final payments = await repo.getAllPaymentsInRange(from: from, to: to);
+      final activeInMonthIds = {
+        ...attendances.map((a) => a.employeeId),
+        ...payments.map((p) => p.employeeId),
+      };
+      final employees = allEmployees
+          .where((e) => e.isActive || activeInMonthIds.contains(e.id))
+          .toList();
 
       final printer = ref.read(thermalPrinterProvider);
       final printService = PrintService(thermalPrinter: printer);
@@ -197,7 +205,10 @@ class _EmployeeList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stream = ref.watch(employeesStreamProvider(type));
+    final isLeftTab = type == 'left';
+    final stream = isLeftTab
+        ? ref.watch(leftEmployeesStreamProvider)
+        : ref.watch(employeesStreamProvider(type));
 
     return stream.when(
       data: (employees) {
@@ -209,7 +220,9 @@ class _EmployeeList extends ConsumerWidget {
             final phoneMatch = e.phone?.toLowerCase().contains(query) ?? false;
             final teamMatch =
                 e.teamGroup?.toLowerCase().contains(query) ?? false;
-            return nameMatch || phoneMatch || teamMatch;
+            final reasonMatch =
+                e.leaveReason?.toLowerCase().contains(query) ?? false;
+            return nameMatch || phoneMatch || teamMatch || reasonMatch;
           }).toList();
         }
 
@@ -218,17 +231,20 @@ class _EmployeeList extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text('📋', style: TextStyle(fontSize: 48)),
+                Text(isLeftTab ? '👋' : '📋',
+                    style: const TextStyle(fontSize: 48)),
                 const SizedBox(height: 16),
                 Text(
                   search.isEmpty
-                      ? 'कोई स्टाफ नहीं\nNo employees yet'
+                      ? (isLeftTab
+                          ? 'कोई कर्मचारी काम छोड़कर नहीं गया\nNo staff marked as left'
+                          : 'कोई स्टाफ नहीं\nNo employees yet')
                       : 'कोई परिणाम नहीं\nNo employees found for "$search"',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       fontSize: 16, color: AppTheme.textSecondary, height: 1.4),
                 ),
-                if (search.isEmpty) ...[
+                if (search.isEmpty && !isLeftTab) ...[
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
                     onPressed: () => Navigator.push(

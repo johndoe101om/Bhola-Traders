@@ -7,6 +7,8 @@ import 'package:path/path.dart' as p;
 
 import 'employee_tables.dart';
 export 'employee_tables.dart';
+import 'bank_payment_tables.dart';
+export 'bank_payment_tables.dart';
 
 part 'local_database.g.dart';
 
@@ -90,12 +92,15 @@ class SyncQueueTable extends Table {
   EmployeesTable,
   AttendancesTable,
   EmployeePaymentsTable,
+  ContactsTable,
+  BeneficiariesTable,
+  BankPaymentsTable,
 ])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,8 +113,33 @@ class LocalDatabase extends _$LocalDatabase {
           }
           if (from < 3) {
             // Add is_deleted column for soft-delete support in bag_movements
-            await m.addColumn(
-                bagMovementsTable, bagMovementsTable.isDeleted);
+            await m.addColumn(bagMovementsTable, bagMovementsTable.isDeleted);
+          }
+          if (from < 4) {
+            await m.createTable(beneficiariesTable);
+            await m.createTable(bankPaymentsTable);
+          }
+          if (from < 5) {
+            await m.createTable(contactsTable);
+            if (from >= 4) {
+              // Preserve v4 payment rows while relaxing beneficiaryId to nullable and adding contact/receiver/sender columns
+              await m.alterTable(
+                TableMigration(
+                  bankPaymentsTable,
+                  newColumns: [
+                    bankPaymentsTable.contactId,
+                    bankPaymentsTable.receiverName,
+                    bankPaymentsTable.receiverMobile,
+                    bankPaymentsTable.senderName,
+                  ],
+                ),
+              );
+            }
+          }
+          if (from < 6) {
+            await m.addColumn(employeesTable, employeesTable.leftDate);
+            await m.addColumn(employeesTable, employeesTable.leaveReason);
+            await m.addColumn(employeesTable, employeesTable.isDeleted);
           }
         },
       );
@@ -145,13 +175,20 @@ class LocalDatabase extends _$LocalDatabase {
   Future<PartiesTableData?> getPartyById(String id) =>
       (select(partiesTable)..where((p) => p.id.equals(id))).getSingleOrNull();
 
+  Stream<PartiesTableData?> watchPartyById(String id) =>
+      (select(partiesTable)..where((p) => p.id.equals(id))).watchSingleOrNull();
+
   Future<void> upsertParty(PartiesTableCompanion party) =>
       into(partiesTable).insertOnConflictUpdate(party);
+
+  Future<int> updatePartyById(String id, PartiesTableCompanion party) =>
+      (update(partiesTable)..where((p) => p.id.equals(id))).write(party);
 
   Future<void> softDeleteParty(String id) =>
       (update(partiesTable)..where((p) => p.id.equals(id)))
           .write(PartiesTableCompanion(
         isActive: const Value(false),
+        syncedAt: const Value(null),
         updatedAt: Value(DateTime.now().toIso8601String()),
       ));
 
@@ -165,6 +202,21 @@ class LocalDatabase extends _$LocalDatabase {
                 (t) => t.partyId.equals(partyId) & t.isDeleted.equals(false))
             ..orderBy([(t) => OrderingTerm.desc(t.entryDate)]))
           .get();
+
+  Stream<List<TransactionsTableData>> watchTransactionsForParty(
+          String partyId) =>
+      (select(transactionsTable)
+            ..where(
+                (t) => t.partyId.equals(partyId) & t.isDeleted.equals(false))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.entryDate),
+              (t) => OrderingTerm.desc(t.createdAt),
+            ]))
+          .watch();
+
+  Future<TransactionsTableData?> getTransactionById(String id) =>
+      (select(transactionsTable)..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
 
   Stream<List<TransactionsTableData>> watchRecentTransactions(
           {int limit = 30}) =>
@@ -202,10 +254,15 @@ class LocalDatabase extends _$LocalDatabase {
   Future<void> upsertTransaction(TransactionsTableCompanion txn) =>
       into(transactionsTable).insertOnConflictUpdate(txn);
 
+  Future<int> updateTransactionById(
+          String id, TransactionsTableCompanion txn) =>
+      (update(transactionsTable)..where((t) => t.id.equals(id))).write(txn);
+
   Future<void> softDeleteTransaction(String id) =>
       (update(transactionsTable)..where((t) => t.id.equals(id)))
           .write(TransactionsTableCompanion(
         isDeleted: const Value(true),
+        syncedAt: const Value(null),
         updatedAt: Value(DateTime.now().toIso8601String()),
       ));
 
@@ -230,15 +287,25 @@ class LocalDatabase extends _$LocalDatabase {
 
   Future<List<BagMovementsTableData>> getBagMovementsForParty(String partyId) =>
       (select(bagMovementsTable)
-            ..where((b) =>
-                b.partyId.equals(partyId) & b.isDeleted.equals(false))
+            ..where(
+                (b) => b.partyId.equals(partyId) & b.isDeleted.equals(false))
             ..orderBy([(b) => OrderingTerm.desc(b.entryDate)]))
           .get();
 
+  Stream<List<BagMovementsTableData>> watchBagMovementsForParty(
+          String partyId) =>
+      (select(bagMovementsTable)
+            ..where(
+                (b) => b.partyId.equals(partyId) & b.isDeleted.equals(false))
+            ..orderBy([
+              (b) => OrderingTerm.desc(b.entryDate),
+              (b) => OrderingTerm.desc(b.createdAt),
+            ]))
+          .watch();
+
   Future<int> getBagsOutstandingForParty(String partyId) async {
     final rows = await (select(bagMovementsTable)
-          ..where((b) =>
-              b.partyId.equals(partyId) & b.isDeleted.equals(false)))
+          ..where((b) => b.partyId.equals(partyId) & b.isDeleted.equals(false)))
         .get();
     int bags = 0;
     for (final b in rows) {
@@ -269,11 +336,16 @@ class LocalDatabase extends _$LocalDatabase {
   Future<void> upsertBagMovement(BagMovementsTableCompanion bag) =>
       into(bagMovementsTable).insertOnConflictUpdate(bag);
 
+  Future<int> updateBagMovementById(
+          String id, BagMovementsTableCompanion bag) =>
+      (update(bagMovementsTable)..where((b) => b.id.equals(id))).write(bag);
+
   /// Soft-delete a bag movement locally (sets isDeleted = true).
   Future<void> softDeleteBagMovement(String id) =>
       (update(bagMovementsTable)..where((b) => b.id.equals(id)))
           .write(BagMovementsTableCompanion(
         isDeleted: const Value(true),
+        syncedAt: const Value(null),
         updatedAt: Value(DateTime.now().toIso8601String()),
       ));
 
@@ -284,11 +356,10 @@ class LocalDatabase extends _$LocalDatabase {
   /// Remove all sync queue entries for a given entity to prevent
   /// stale pushes from resurrecting deleted/edited records.
   Future<void> removeSyncQueueItemsForEntity(
-      String entityType, String entityId) =>
+          String entityType, String entityId) =>
       (delete(syncQueueTable)
             ..where((s) =>
-                s.entityType.equals(entityType) &
-                s.entityId.equals(entityId)))
+                s.entityType.equals(entityType) & s.entityId.equals(entityId)))
           .go();
 
   // ──────────────────────────────────────────────────────────────────
@@ -347,6 +418,17 @@ class LocalDatabase extends _$LocalDatabase {
             ..limit(50))
           .get();
 
+  Future<List<SyncQueueTableData>> getAllPendingSyncItems() =>
+      (select(syncQueueTable)..orderBy([(s) => OrderingTerm.asc(s.id)])).get();
+
+  Future<void> incrementSyncRetry(int id) async {
+    final row = await (select(syncQueueTable)..where((s) => s.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null) return;
+    await (update(syncQueueTable)..where((s) => s.id.equals(id)))
+        .write(SyncQueueTableCompanion(retryCount: Value(row.retryCount + 1)));
+  }
+
   Future<int> getPendingSyncCount() =>
       (select(syncQueueTable)).get().then((r) => r.length);
 
@@ -365,8 +447,16 @@ class LocalDatabase extends _$LocalDatabase {
   Future<List<EmployeesTableData>> getAllEmployees({
     String? type,
     String? search,
+    bool includeInactive = false,
+    bool onlyLeft = false,
   }) {
-    var query = select(employeesTable)..where((e) => e.isActive.equals(true));
+    var query = select(employeesTable)..where((e) => e.isDeleted.equals(false));
+
+    if (onlyLeft) {
+      query.where((e) => e.isActive.equals(false));
+    } else if (!includeInactive) {
+      query.where((e) => e.isActive.equals(true));
+    }
 
     if (type != null && type.isNotEmpty) {
       query.where((e) => e.employeeType.equals(type));
@@ -379,12 +469,20 @@ class LocalDatabase extends _$LocalDatabase {
           e.employeeType.like(s) |
           e.teamGroup.like(s));
     }
-    return (query..orderBy([(e) => OrderingTerm.asc(e.name)])).get();
+    if (onlyLeft) {
+      query.orderBy([
+        (e) => OrderingTerm.desc(e.leftDate),
+        (e) => OrderingTerm.asc(e.name),
+      ]);
+    } else {
+      query.orderBy([(e) => OrderingTerm.asc(e.name)]);
+    }
+    return query.get();
   }
 
   Stream<List<EmployeesTableData>> watchAllEmployees({String? type}) {
     var query = select(employeesTable)
-      ..where((e) => e.isActive.equals(true))
+      ..where((e) => e.isActive.equals(true) & e.isDeleted.equals(false))
       ..orderBy([(e) => OrderingTerm.asc(e.name)]);
     if (type != null && type.isNotEmpty) {
       query.where((e) => e.employeeType.equals(type));
@@ -392,17 +490,69 @@ class LocalDatabase extends _$LocalDatabase {
     return query.watch();
   }
 
+  Stream<List<EmployeesTableData>> watchLeftEmployees() =>
+      (select(employeesTable)
+            ..where((e) => e.isActive.equals(false) & e.isDeleted.equals(false))
+            ..orderBy([
+              (e) => OrderingTerm.desc(e.leftDate),
+              (e) => OrderingTerm.asc(e.name),
+            ]))
+          .watch();
+
   Future<EmployeesTableData?> getEmployeeById(String id) =>
       (select(employeesTable)..where((e) => e.id.equals(id))).getSingleOrNull();
 
+  Stream<EmployeesTableData?> watchEmployeeById(String id) =>
+      (select(employeesTable)
+            ..where((e) => e.id.equals(id) & e.isDeleted.equals(false)))
+          .watchSingleOrNull();
+
   Future<void> upsertEmployee(EmployeesTableCompanion employee) =>
       into(employeesTable).insertOnConflictUpdate(employee);
+
+  Future<int> updateEmployeeById(String id, EmployeesTableCompanion employee) =>
+      (update(employeesTable)..where((e) => e.id.equals(id))).write(employee);
+
+  Future<void> markEmployeeLeft(
+    String id, {
+    required String leftDate,
+    String? leaveReason,
+  }) =>
+      (update(employeesTable)..where((e) => e.id.equals(id)))
+          .write(EmployeesTableCompanion(
+        isActive: const Value(false),
+        leftDate: Value(leftDate),
+        leaveReason: Value(leaveReason),
+        isDeleted: const Value(false),
+        syncedAt: const Value(null),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+      ));
+
+  Future<void> rejoinEmployee(
+    String id, {
+    double? dailyWageRate,
+    String? notes,
+  }) =>
+      (update(employeesTable)..where((e) => e.id.equals(id)))
+          .write(EmployeesTableCompanion(
+        isActive: const Value(true),
+        leftDate: const Value(null),
+        leaveReason: const Value(null),
+        isDeleted: const Value(false),
+        dailyWageRate:
+            dailyWageRate != null ? Value(dailyWageRate) : const Value.absent(),
+        notes: notes != null ? Value(notes) : const Value.absent(),
+        syncedAt: const Value(null),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+      ));
 
   Future<void> softDeleteEmployee(String id) =>
       (update(employeesTable)..where((e) => e.id.equals(id)))
           .write(EmployeesTableCompanion(
         isActive: const Value(false),
-        updatedAt: Value(DateTime.now().toIso8601String()),
+        isDeleted: const Value(true),
+        syncedAt: const Value(null),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
       ));
 
   // ──────────────────────────────────────────────────────────────────
@@ -457,8 +607,22 @@ class LocalDatabase extends _$LocalDatabase {
             ..orderBy([(a) => OrderingTerm.desc(a.attendanceDate)]))
           .watch();
 
+  Future<AttendancesTableData?> getAttendanceByEmployeeAndDate(
+          String employeeId, String dateStr) =>
+      (select(attendancesTable)
+            ..where((a) =>
+                a.employeeId.equals(employeeId) &
+                a.attendanceDate.equals(dateStr))
+            ..limit(1))
+          .getSingleOrNull();
+
   Future<void> upsertAttendance(AttendancesTableCompanion attendance) =>
       into(attendancesTable).insertOnConflictUpdate(attendance);
+
+  Future<int> updateAttendanceById(
+          String id, AttendancesTableCompanion attendance) =>
+      (update(attendancesTable)..where((a) => a.id.equals(id)))
+          .write(attendance);
 
   Future<void> deleteAttendance(String id) =>
       (delete(attendancesTable)..where((a) => a.id.equals(id))).go();
@@ -502,8 +666,17 @@ class LocalDatabase extends _$LocalDatabase {
             ..orderBy([(p) => OrderingTerm.desc(p.paymentDate)]))
           .watch();
 
+  Future<EmployeePaymentsTableData?> getEmployeePaymentById(String id) =>
+      (select(employeePaymentsTable)..where((p) => p.id.equals(id)))
+          .getSingleOrNull();
+
   Future<void> upsertEmployeePayment(EmployeePaymentsTableCompanion payment) =>
       into(employeePaymentsTable).insertOnConflictUpdate(payment);
+
+  Future<int> updateEmployeePaymentById(
+          String id, EmployeePaymentsTableCompanion payment) =>
+      (update(employeePaymentsTable)..where((p) => p.id.equals(id)))
+          .write(payment);
 
   Future<void> deleteEmployeePayment(String id) =>
       (delete(employeePaymentsTable)..where((p) => p.id.equals(id))).go();
@@ -515,7 +688,7 @@ class LocalDatabase extends _$LocalDatabase {
   Future<Map<String, dynamic>> getTodayWorkforceStats() async {
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final employees = await (select(employeesTable)
-          ..where((e) => e.isActive.equals(true)))
+          ..where((e) => e.isActive.equals(true) & e.isDeleted.equals(false)))
         .get();
     final attendances = await (select(attendancesTable)
           ..where((a) => a.attendanceDate.equals(today)))
@@ -630,6 +803,214 @@ class LocalDatabase extends _$LocalDatabase {
       'balance': grossEarned - totalPaid,
     };
   }
+
+  // ──────────────────────────────────────────────────────────────────
+  // BANK BENEFICIARY OPERATIONS
+  // ──────────────────────────────────────────────────────────────────
+
+  Future<List<BeneficiariesTableData>> getAllBeneficiaries({String? search}) {
+    final query = select(beneficiariesTable)
+      ..where((b) => b.isActive.equals(true) & b.isDeleted.equals(false));
+    if (search != null && search.isNotEmpty) {
+      final s = '%$search%';
+      query.where((b) =>
+          b.beneficiaryName.like(s) |
+          b.nickName.like(s) |
+          b.accountNumber.like(s) |
+          b.bankName.like(s));
+    }
+    query.orderBy([(b) => OrderingTerm.asc(b.nickName)]);
+    return query.get();
+  }
+
+  Stream<List<BeneficiariesTableData>> watchAllBeneficiaries() =>
+      (select(beneficiariesTable)
+            ..where((b) => b.isActive.equals(true) & b.isDeleted.equals(false))
+            ..orderBy([(b) => OrderingTerm.asc(b.nickName)]))
+          .watch();
+
+  Future<BeneficiariesTableData?> getBeneficiaryById(String id) =>
+      (select(beneficiariesTable)..where((b) => b.id.equals(id)))
+          .getSingleOrNull();
+
+  Future<BeneficiariesTableData?> getBeneficiaryByAccountNumber(
+          String accountNumber) =>
+      (select(beneficiariesTable)
+            ..where((b) =>
+                b.accountNumber.equals(accountNumber) &
+                b.isDeleted.equals(false)))
+          .getSingleOrNull();
+
+  Future<void> upsertBeneficiary(BeneficiariesTableCompanion entry) =>
+      into(beneficiariesTable).insertOnConflictUpdate(entry);
+
+  Future<int> updateBeneficiaryById(
+          String id, BeneficiariesTableCompanion entry) =>
+      (update(beneficiariesTable)..where((b) => b.id.equals(id))).write(entry);
+
+  Future<void> softDeleteBeneficiary(String id) =>
+      (update(beneficiariesTable)..where((b) => b.id.equals(id)))
+          .write(BeneficiariesTableCompanion(
+        isActive: const Value(false),
+        isDeleted: const Value(true),
+        syncedAt: const Value(null),
+        updatedAt: Value(DateTime.now().toIso8601String()),
+      ));
+
+  Future<void> insertBeneficiariesIgnoreDuplicates(
+      List<BeneficiariesTableCompanion> items) async {
+    if (items.isEmpty) return;
+    await batch((b) {
+      b.insertAll(beneficiariesTable, items, mode: InsertMode.insertOrIgnore);
+    });
+  }
+
+  Future<void> fillMissingBeneficiaryPhone(String id, String phone) =>
+      (update(beneficiariesTable)
+            ..where((b) => b.id.equals(id) & b.phone.isNull()))
+          .write(BeneficiariesTableCompanion(phone: Value(phone)));
+
+  // ──────────────────────────────────────────────────────────────────
+  // CONTACTS OPERATIONS
+  // ──────────────────────────────────────────────────────────────────
+
+  Future<List<ContactsTableData>> getAllContacts({String? search}) {
+    final query = select(contactsTable)
+      ..where((c) => c.isActive.equals(true) & c.isDeleted.equals(false));
+    if (search != null && search.isNotEmpty) {
+      final s = '%$search%';
+      query.where((c) =>
+          c.name.like(s) |
+          c.phone.like(s) |
+          c.altPhone.like(s) |
+          c.organization.like(s));
+    }
+    query.orderBy([(c) => OrderingTerm.asc(c.name)]);
+    return query.get();
+  }
+
+  Stream<List<ContactsTableData>> watchAllContacts() => (select(contactsTable)
+        ..where((c) => c.isActive.equals(true) & c.isDeleted.equals(false))
+        ..orderBy([(c) => OrderingTerm.asc(c.name)]))
+      .watch();
+
+  Future<ContactsTableData?> getContactById(String id) =>
+      (select(contactsTable)..where((c) => c.id.equals(id))).getSingleOrNull();
+
+  Future<ContactsTableData?> getContactByPhone(String phone) =>
+      (select(contactsTable)
+            ..where((c) =>
+                (c.phone.equals(phone) | c.altPhone.equals(phone)) &
+                c.isDeleted.equals(false))
+            ..limit(1))
+          .getSingleOrNull();
+
+  Future<void> upsertContact(ContactsTableCompanion entry) =>
+      into(contactsTable).insertOnConflictUpdate(entry);
+
+  Future<int> updateContactById(String id, ContactsTableCompanion entry) =>
+      (update(contactsTable)..where((c) => c.id.equals(id))).write(entry);
+
+  Future<void> softDeleteContact(String id) =>
+      (update(contactsTable)..where((c) => c.id.equals(id)))
+          .write(ContactsTableCompanion(
+        isActive: const Value(false),
+        isDeleted: const Value(true),
+        syncedAt: const Value(null),
+        updatedAt: Value(DateTime.now().toIso8601String()),
+      ));
+
+  Future<void> insertContactsIgnoreDuplicates(
+      List<ContactsTableCompanion> items) async {
+    if (items.isEmpty) return;
+    await batch((b) {
+      b.insertAll(contactsTable, items, mode: InsertMode.insertOrIgnore);
+    });
+  }
+
+  // ──────────────────────────────────────────────────────────────────
+  // BANK PAYMENT TRANSACTIONS
+  // ──────────────────────────────────────────────────────────────────
+
+  Future<void> upsertBankPayment(BankPaymentsTableCompanion payment) =>
+      into(bankPaymentsTable).insertOnConflictUpdate(payment);
+
+  Future<int> updateBankPaymentById(
+          String id, BankPaymentsTableCompanion payment) =>
+      (update(bankPaymentsTable)..where((p) => p.id.equals(id))).write(payment);
+
+  Future<BankPaymentsTableData?> getBankPaymentById(String id) =>
+      (select(bankPaymentsTable)..where((p) => p.id.equals(id)))
+          .getSingleOrNull();
+
+  Future<BankPaymentsTableData?> getBankPaymentByUtr(String utr) =>
+      (select(bankPaymentsTable)
+            ..where(
+                (p) => p.utrReference.equals(utr) & p.isDeleted.equals(false))
+            ..limit(1))
+          .getSingleOrNull();
+
+  Stream<List<BankPaymentsTableData>> watchAllBankPayments() =>
+      (select(bankPaymentsTable)
+            ..where((p) => p.isDeleted.equals(false))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paymentDate),
+              (p) => OrderingTerm.desc(p.createdAt),
+            ]))
+          .watch();
+
+  Future<List<BankPaymentsTableData>> getAllBankPayments() =>
+      (select(bankPaymentsTable)
+            ..where((p) => p.isDeleted.equals(false))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paymentDate),
+              (p) => OrderingTerm.desc(p.createdAt),
+            ]))
+          .get();
+
+  Stream<List<BankPaymentsTableData>> watchBankPaymentsForBeneficiary(
+          String beneficiaryId) =>
+      (select(bankPaymentsTable)
+            ..where((p) =>
+                p.beneficiaryId.equals(beneficiaryId) &
+                p.isDeleted.equals(false))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paymentDate),
+              (p) => OrderingTerm.desc(p.createdAt),
+            ]))
+          .watch();
+
+  Future<BankPaymentsTableData?> getLastBankPaymentForBeneficiary(
+          String beneficiaryId) =>
+      (select(bankPaymentsTable)
+            ..where((p) =>
+                p.beneficiaryId.equals(beneficiaryId) &
+                p.isDeleted.equals(false))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paymentDate),
+              (p) => OrderingTerm.desc(p.createdAt),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
+
+  Stream<List<BankPaymentsTableData>> watchBankPaymentsForContact(
+          String contactId) =>
+      (select(bankPaymentsTable)
+            ..where((p) =>
+                p.contactId.equals(contactId) & p.isDeleted.equals(false))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paymentDate),
+              (p) => OrderingTerm.desc(p.createdAt),
+            ]))
+          .watch();
+
+  Future<void> softDeleteBankPayment(String id) =>
+      (update(bankPaymentsTable)..where((p) => p.id.equals(id)))
+          .write(BankPaymentsTableCompanion(
+        isDeleted: const Value(true),
+        syncedAt: const Value(null),
+        updatedAt: Value(DateTime.now().toIso8601String()),
+      ));
 }
 
 // ── CONNECTION FACTORY ───────────────────────────────────────────────

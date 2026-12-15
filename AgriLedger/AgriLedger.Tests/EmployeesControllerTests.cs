@@ -154,5 +154,117 @@ public class EmployeesControllerTests : IDisposable
         var updated = await _context.Employees.FindAsync(emp.Id);
         updated.Should().NotBeNull();
         updated!.IsActive.Should().BeFalse();
+        updated.IsDeleted.Should().BeTrue();
+
+        var getByIdResult = await _controller.GetById(emp.Id);
+        getByIdResult.Result.Should().BeOfType<NotFoundObjectResult>();
+    }
+
+    [Fact]
+    public async Task MarkLeft_SetsInactiveWithDateAndReason_WhilePreservingLedger()
+    {
+        // Arrange
+        var emp = new Employee
+        {
+            Id = "emp-left-1",
+            Name = "Ramesh Kumar",
+            EmployeeType = "labour",
+            DailyWageRate = 450m,
+            IsActive = true,
+        };
+        _context.Employees.Add(emp);
+        _context.Attendances.Add(new Attendance
+        {
+            Id = "att-left-1",
+            EmployeeId = emp.Id,
+            AttendanceDate = new DateOnly(2026, 2, 10),
+            Status = "present",
+        });
+        await _context.SaveChangesAsync();
+
+        var req = new MarkEmployeeLeftRequest
+        {
+            LeftDate = new DateOnly(2026, 2, 15),
+            LeaveReason = "गाँव गया / Relocated",
+        };
+
+        // Act
+        var result = await _controller.MarkLeft(emp.Id, req);
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        okResult.Should().NotBeNull();
+        var detail = (okResult!.Value as ApiResponse<EmployeeDetail>)!.Data!;
+        detail.IsActive.Should().BeFalse();
+        detail.LeftDate.Should().Be(new DateOnly(2026, 2, 15));
+        detail.LeaveReason.Should().Be("गाँव गया / Relocated");
+
+        // Ledger remains accessible for settlement / advance recovery
+        var ledgerResult = await _controller.GetLedger(emp.Id, null, null);
+        var ledgerOk = ledgerResult.Result as OkObjectResult;
+        ledgerOk.Should().NotBeNull();
+        var ledger = (ledgerOk!.Value as ApiResponse<EmployeeLedgerResponse>)!.Data!;
+        ledger.WageSummary.TotalDaysPresent.Should().Be(1m);
+        ledger.WageSummary.GrossEarned.Should().Be(450m);
+    }
+
+    [Fact]
+    public async Task Rejoin_ReactivatesLeftEmployeeAndClearsExitFields()
+    {
+        // Arrange
+        var emp = new Employee
+        {
+            Id = "emp-rejoin-1",
+            Name = "Suresh Yadav",
+            EmployeeType = "driver",
+            DailyWageRate = 500m,
+            IsActive = false,
+            LeftDate = new DateOnly(2026, 1, 20),
+            LeaveReason = "Personal reason",
+        };
+        _context.Employees.Add(emp);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _controller.Rejoin(emp.Id, new RejoinEmployeeRequest
+        {
+            DailyWageRate = 550m,
+            Notes = "Rejoined for harvest season",
+        });
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        okResult.Should().NotBeNull();
+        var detail = (okResult!.Value as ApiResponse<EmployeeDetail>)!.Data!;
+        detail.IsActive.Should().BeTrue();
+        detail.LeftDate.Should().BeNull();
+        detail.LeaveReason.Should().BeNull();
+        detail.DailyWageRate.Should().Be(550m);
+        detail.Notes.Should().Be("Rejoined for harvest season");
+    }
+
+    [Fact]
+    public async Task GetAll_FiltersByIsActiveAndExcludesSoftDeleted()
+    {
+        // Arrange
+        _context.Employees.AddRange(
+            new Employee { Id = "emp-a1", Name = "Active Emp", EmployeeType = "labour", DailyWageRate = 400m, IsActive = true, IsDeleted = false },
+            new Employee { Id = "emp-l1", Name = "Left Emp", EmployeeType = "labour", DailyWageRate = 400m, IsActive = false, LeftDate = new DateOnly(2026, 2, 1), IsDeleted = false },
+            new Employee { Id = "emp-d1", Name = "Deleted Emp", EmployeeType = "labour", DailyWageRate = 400m, IsActive = false, IsDeleted = true }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var allVisible = await _controller.GetAll(null, null, null, null);
+        var onlyLeft = await _controller.GetAll(null, null, null, false);
+
+        // Assert
+        var allList = ((allVisible.Result as OkObjectResult)!.Value as ApiResponse<List<EmployeeListItem>>)!.Data!;
+        allList.Select(e => e.Id).Should().Contain(new[] { "emp-a1", "emp-l1" });
+        allList.Select(e => e.Id).Should().NotContain("emp-d1");
+
+        var leftList = ((onlyLeft.Result as OkObjectResult)!.Value as ApiResponse<List<EmployeeListItem>>)!.Data!;
+        leftList.Should().ContainSingle(e => e.Id == "emp-l1");
+        leftList.Single().LeftDate.Should().Be(new DateOnly(2026, 2, 1));
     }
 }

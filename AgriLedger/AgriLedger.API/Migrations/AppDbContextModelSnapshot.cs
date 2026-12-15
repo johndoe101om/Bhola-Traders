@@ -169,7 +169,17 @@ namespace AgriLedger.API.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly>("JoiningDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LeaveReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("LeftDate")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -200,6 +210,8 @@ namespace AgriLedger.API.Migrations
                     b.HasIndex("EmployeeType");
 
                     b.HasIndex("IsActive");
+
+                    b.HasIndex("IsDeleted");
 
                     b.HasIndex("Name");
 

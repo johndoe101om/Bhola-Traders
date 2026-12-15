@@ -91,7 +91,10 @@ class _AddPartyScreenState extends ConsumerState<AddPartyScreen> {
         Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) showError(context, 'Error: $e');
+      debugPrint('[AddParty] Save error: $e');
+      if (mounted) {
+        showError(context, 'सेव करने में त्रुटि / Could not save party');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -130,8 +133,16 @@ class _AddPartyScreenState extends ConsumerState<AddPartyScreen> {
               style: const TextStyle(fontSize: 18),
               hintText: 'जैसे: राम लाल यादव',
               prefixIcon: const Icon(Icons.person_rounded),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+              validator: (v) {
+                final trimmed = v?.trim() ?? '';
+                if (trimmed.isEmpty) {
+                  return 'नाम आवश्यक है / Name is required';
+                }
+                if (trimmed.length > 200) {
+                  return 'नाम 200 अक्षरों से कम रखें / Max 200 chars';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
 
@@ -144,6 +155,12 @@ class _AddPartyScreenState extends ConsumerState<AddPartyScreen> {
               style: const TextStyle(fontSize: 18),
               hintText: '9876543210',
               prefixIcon: const Icon(Icons.phone_rounded),
+              validator: (v) {
+                if ((v?.trim().length ?? 0) > 15) {
+                  return 'अधिकतम 15 अंक / Max 15 chars';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
 
@@ -154,6 +171,12 @@ class _AddPartyScreenState extends ConsumerState<AddPartyScreen> {
               style: const TextStyle(fontSize: 18),
               hintText: 'जैसे: सीतापुर',
               prefixIcon: const Icon(Icons.location_on_rounded),
+              validator: (v) {
+                if ((v?.trim().length ?? 0) > 100) {
+                  return 'अधिकतम 100 अक्षर / Max 100 chars';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
 

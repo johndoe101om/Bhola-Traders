@@ -13,6 +13,7 @@ public class SupabaseKeepAliveService : BackgroundService, ISupabaseKeepAliveSer
     private readonly IConfiguration _config;
     private readonly ILogger<SupabaseKeepAliveService> _logger;
 
+    [ActivatorUtilitiesConstructor]
     public SupabaseKeepAliveService(
         IHttpClientFactory httpClientFactory,
         IConfiguration config,

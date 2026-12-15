@@ -98,7 +98,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen>
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const AddPartyScreen()),
-        ).then((_) => ref.invalidate(filteredPartiesProvider(''))),
+        ),
         backgroundColor: AppTheme.primary,
         icon: const Icon(Icons.person_add_rounded, color: Colors.white),
         label: const Text('नई पार्टी / Add Party',
@@ -116,19 +116,24 @@ class _PartyList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final search = ref.watch(partySearchProvider);
-    final repo = ref.watch(appRepositoryProvider);
+    final search = ref.watch(partySearchProvider).trim().toLowerCase();
+    final partiesAsync = ref.watch(partiesStreamProvider(type));
 
-    return FutureBuilder<List<PartiesTableData>>(
-      future: repo.getParties(
-        type: type.isEmpty ? null : type,
-        search: search.isEmpty ? null : search,
-      ),
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final parties = snap.data ?? [];
+    return partiesAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Error loading parties: $e')),
+      data: (allParties) {
+        final parties = search.isEmpty
+            ? allParties
+            : allParties.where((p) {
+                final nameMatch = p.name.toLowerCase().contains(search);
+                final villageMatch =
+                    p.village?.toLowerCase().contains(search) ?? false;
+                final phoneMatch =
+                    p.phone?.toLowerCase().contains(search) ?? false;
+                return nameMatch || villageMatch || phoneMatch;
+              }).toList();
+
         if (parties.isEmpty) {
           return Center(
             child: Column(
@@ -286,21 +291,27 @@ class _PartyTile extends ConsumerWidget {
                       context,
                       MaterialPageRoute(
                           builder: (_) => AddPartyScreen(party: party)),
-                    ).then((_) {
-                      ref.invalidate(filteredPartiesProvider(''));
-                    });
+                    );
                   } else if (val == 'delete') {
                     final ok = await confirmDialog(context,
                         title: 'पार्टी हटाएं? / Delete Party?',
                         message:
                             'Are you sure you want to delete ${party.name}?');
                     if (ok) {
-                      await ref
-                          .read(appRepositoryProvider)
-                          .deleteParty(party.id);
-                      if (context.mounted) {
-                        showSuccess(
-                            context, 'पार्टी हटा दी गई / Party deleted');
+                      try {
+                        await ref
+                            .read(appRepositoryProvider)
+                            .deleteParty(party.id);
+                        if (context.mounted) {
+                          showSuccess(
+                              context, 'पार्टी हटा दी गई / Party deleted');
+                        }
+                      } catch (e) {
+                        debugPrint('[PartiesScreen] Delete error: $e');
+                        if (context.mounted) {
+                          showError(context,
+                              'हटाने में त्रुटि / Could not delete party');
+                        }
                       }
                     }
                   }

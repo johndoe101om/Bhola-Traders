@@ -12,26 +12,24 @@ class BagsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(recentBagMovementsProvider); // Auto-refresh when new bag added
+    ref.watch(recentBagMovementsProvider); // Auto-refresh when bags change
+    final partiesAsync = ref.watch(partiesStreamProvider(''));
     final repo = ref.watch(appRepositoryProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('🛍️ बोरी / Jute Bags')),
-      body: FutureBuilder<List<PartiesTableData>>(
-        future: repo.getParties(),
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final parties = snap.data ?? [];
-          return _OutstandingList(parties: parties, repo: repo);
-        },
+      body: partiesAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error loading bags: $e')),
+        data: (parties) => _OutstandingList(parties: parties, repo: repo),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const BagEntryScreen()),
-        ).then((_) => ref.invalidate(appRepositoryProvider)),
+        ).then((_) {
+          ref.invalidate(totalOutstandingBagsProvider);
+        }),
         backgroundColor: AppTheme.bagColor,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('बोरी एंट्री / Bag Entry',

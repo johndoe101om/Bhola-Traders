@@ -46,6 +46,11 @@ class _AttendanceCalendarScreenState
   @override
   Widget build(BuildContext context) {
     final employeesAsync = ref.watch(employeesStreamProvider(''));
+    final leftAsync = ref.watch(leftEmployeesStreamProvider);
+    final allEmployees = [
+      ...(employeesAsync.valueOrNull ?? const <EmployeesTableData>[]),
+      ...(leftAsync.valueOrNull ?? const <EmployeesTableData>[]),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -57,7 +62,11 @@ class _AttendanceCalendarScreenState
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const AttendanceScreen()),
+                MaterialPageRoute(
+                  builder: (_) => AttendanceScreen(
+                    initialEmployeeId: _selectedEmployeeId,
+                  ),
+                ),
               );
             },
           ),
@@ -73,8 +82,14 @@ class _AttendanceCalendarScreenState
               children: [
                 // Employee dropdown selector
                 employeesAsync.when(
-                  data: (employees) {
+                  data: (activeList) {
+                    final employees =
+                        allEmployees.isNotEmpty ? allEmployees : activeList;
                     if (employees.isEmpty) return const SizedBox.shrink();
+                    final validSelected =
+                        employees.any((e) => e.id == _selectedEmployeeId)
+                            ? _selectedEmployeeId
+                            : null;
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
@@ -84,7 +99,7 @@ class _AttendanceCalendarScreenState
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String?>(
-                          value: _selectedEmployeeId,
+                          value: validSelected,
                           isExpanded: true,
                           hint: const Text('सभी कर्मचारी / All Employees'),
                           items: [
@@ -98,7 +113,10 @@ class _AttendanceCalendarScreenState
                                   value: e.id,
                                   child: Row(
                                     children: [
-                                      Text(e.name,
+                                      Text(
+                                          e.isActive
+                                              ? e.name
+                                              : '${e.name} (Left)',
                                           style: const TextStyle(
                                               fontWeight: FontWeight.w600)),
                                       const SizedBox(width: 8),
@@ -464,6 +482,11 @@ class _CalendarGrid extends ConsumerWidget {
       builder: (ctx) => Consumer(
         builder: (ctx, ref, _) {
           final employeesAsync = ref.watch(employeesStreamProvider(''));
+          final leftAsync = ref.watch(leftEmployeesStreamProvider);
+          final knownEmployees = [
+            ...(employeesAsync.valueOrNull ?? const <EmployeesTableData>[]),
+            ...(leftAsync.valueOrNull ?? const <EmployeesTableData>[]),
+          ];
 
           return SafeArea(
             child: Padding(
@@ -488,8 +511,10 @@ class _CalendarGrid extends ConsumerWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) =>
-                                    AttendanceScreen(initialDate: date)),
+                                builder: (_) => AttendanceScreen(
+                                      initialDate: date,
+                                      initialEmployeeId: employeeId,
+                                    )),
                           );
                         },
                       ),
@@ -509,15 +534,11 @@ class _CalendarGrid extends ConsumerWidget {
                     )
                   else
                     ...records.map((r) {
-                      final empName = employeesAsync.maybeWhen(
-                        data: (list) =>
-                            list
-                                .where((e) => e.id == r.employeeId)
-                                .firstOrNull
-                                ?.name ??
-                            'Employee',
-                        orElse: () => 'Employee',
-                      );
+                      final empName = knownEmployees
+                              .where((e) => e.id == r.employeeId)
+                              .firstOrNull
+                              ?.name ??
+                          'Employee';
 
                       final isPresent = r.status == 'present';
                       final isAbsent = r.status == 'absent';

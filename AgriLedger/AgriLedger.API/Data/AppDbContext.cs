@@ -124,6 +124,7 @@ public class AppDbContext : DbContext
             e.Property(emp => emp.Address).HasMaxLength(500);
             e.Property(emp => emp.EmployeeType).HasMaxLength(20).IsRequired();
             e.Property(emp => emp.TeamGroup).HasMaxLength(50);
+            e.Property(emp => emp.LeaveReason).HasMaxLength(500);
             e.Property(emp => emp.EmergencyContact).HasMaxLength(100);
             e.Property(emp => emp.Notes).HasMaxLength(500);
 
@@ -131,6 +132,7 @@ public class AppDbContext : DbContext
             e.HasIndex(emp => emp.EmployeeType);
             e.HasIndex(emp => emp.TeamGroup);
             e.HasIndex(emp => emp.IsActive);
+            e.HasIndex(emp => emp.IsDeleted);
         });
 
         // ── ATTENDANCE ─────────────────────────────────────────────────

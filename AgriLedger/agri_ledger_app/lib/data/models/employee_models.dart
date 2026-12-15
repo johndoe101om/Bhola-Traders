@@ -12,6 +12,9 @@ class Employee {
   final String employeeType;
   final String? teamGroup;
   final bool isActive;
+  final DateTime? leftDate;
+  final String? leaveReason;
+  final bool isDeleted;
   final String? emergencyContact;
   final String? notes;
   final DateTime createdAt;
@@ -35,6 +38,9 @@ class Employee {
     required this.employeeType,
     this.teamGroup,
     this.isActive = true,
+    this.leftDate,
+    this.leaveReason,
+    this.isDeleted = false,
     this.emergencyContact,
     this.notes,
     required this.createdAt,
@@ -62,6 +68,11 @@ class Employee {
       employeeType: json['employeeType'] ?? json['employee_type'] ?? 'labour',
       teamGroup: json['teamGroup'] ?? json['team_group'],
       isActive: json['isActive'] ?? json['is_active'] ?? true,
+      leftDate: (json['leftDate'] ?? json['left_date']) != null
+          ? DateTime.tryParse(json['leftDate'] ?? json['left_date'])
+          : null,
+      leaveReason: json['leaveReason'] ?? json['leave_reason'],
+      isDeleted: json['isDeleted'] ?? json['is_deleted'] ?? false,
       emergencyContact: json['emergencyContact'] ?? json['emergency_contact'],
       notes: json['notes'],
       createdAt:
@@ -93,6 +104,10 @@ class Employee {
       'employeeType': employeeType,
       'teamGroup': teamGroup,
       'isActive': isActive,
+      if (leftDate != null)
+        'leftDate': leftDate!.toIso8601String().substring(0, 10),
+      if (leaveReason != null) 'leaveReason': leaveReason,
+      'isDeleted': isDeleted,
       'emergencyContact': emergencyContact,
       'notes': notes,
       'createdAt': createdAt.toIso8601String(),
@@ -115,6 +130,9 @@ class Employee {
     String? employeeType,
     String? teamGroup,
     bool? isActive,
+    DateTime? leftDate,
+    String? leaveReason,
+    bool? isDeleted,
     String? emergencyContact,
     String? notes,
     int? daysPresent,
@@ -133,6 +151,9 @@ class Employee {
       employeeType: employeeType ?? this.employeeType,
       teamGroup: teamGroup ?? this.teamGroup,
       isActive: isActive ?? this.isActive,
+      leftDate: leftDate ?? this.leftDate,
+      leaveReason: leaveReason ?? this.leaveReason,
+      isDeleted: isDeleted ?? this.isDeleted,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       notes: notes ?? this.notes,
       createdAt: createdAt,

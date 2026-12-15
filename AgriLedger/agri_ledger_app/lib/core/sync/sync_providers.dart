@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'sync_engine.dart';
 import '../../data/repositories/providers.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_utils.dart';
 
 // ── PROVIDER ─────────────────────────────────────────────────────────
 
@@ -110,12 +111,16 @@ class SyncEngineIconButton extends ConsumerWidget {
       case SyncStatus.syncing:
         icon = Icons.sync_rounded;
       case SyncStatus.success:
-        icon = Icons.cloud_done_rounded;
+        icon = state.pendingCount > 0
+            ? Icons.cloud_upload_rounded
+            : Icons.cloud_done_rounded;
       case SyncStatus.failed:
         icon = Icons.sync_problem_rounded;
         color = Colors.red[300]!;
       case SyncStatus.idle:
-        icon = Icons.cloud_sync_rounded;
+        icon = state.pendingCount > 0
+            ? Icons.cloud_upload_rounded
+            : Icons.cloud_sync_rounded;
     }
 
     return Stack(
@@ -130,7 +135,25 @@ class SyncEngineIconButton extends ConsumerWidget {
                       color: Colors.white, strokeWidth: 2))
               : Icon(icon, color: color),
           tooltip: engine.statusText,
-          onPressed: () => engine.syncNow(force: true),
+          onPressed: () async {
+            final result = await engine.syncNow(force: true);
+            if (!context.mounted) return;
+            if (result.success) {
+              ref.invalidate(todaySummaryProvider);
+              ref.invalidate(todayWorkforceStatsProvider);
+              ref.invalidate(totalOutstandingBagsProvider);
+              if (result.pushed > 0 || result.pulled > 0) {
+                showSuccess(
+                  context,
+                  'सिंक पूरा! ↑${result.pushed} ↓${result.pulled}',
+                );
+              } else {
+                showSuccess(context, 'सभी डेटा सिंक है ✓ / Up to date');
+              }
+            } else {
+              showError(context, result.message ?? 'Sync failed');
+            }
+          },
         ),
         if (state.pendingCount > 0)
           Positioned(

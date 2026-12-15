@@ -4,7 +4,7 @@
 //   1. Watches connectivity changes
 //   2. Auto-pushes queued items when network comes back
 //   3. Pulls server changes for multi-device support
-//   4. Retries failed items with exponential backoff
+//   4. Retries failed items with backoff
 //   5. Reports sync status to UI via streams
 
 import 'dart:async';
@@ -27,6 +27,7 @@ class SyncState {
   final DateTime? lastSyncAt;
   final String? lastError;
   final int pushedCount;
+  final int pulledCount;
 
   const SyncState({
     this.status = SyncStatus.idle,
@@ -34,21 +35,27 @@ class SyncState {
     this.lastSyncAt,
     this.lastError,
     this.pushedCount = 0,
+    this.pulledCount = 0,
   });
+
+  static const _sentinel = Object();
 
   SyncState copyWith({
     SyncStatus? status,
     int? pendingCount,
     DateTime? lastSyncAt,
-    String? lastError,
+    Object? lastError = _sentinel,
     int? pushedCount,
+    int? pulledCount,
   }) =>
       SyncState(
         status: status ?? this.status,
         pendingCount: pendingCount ?? this.pendingCount,
         lastSyncAt: lastSyncAt ?? this.lastSyncAt,
-        lastError: lastError ?? this.lastError,
+        lastError:
+            lastError == _sentinel ? this.lastError : lastError as String?,
         pushedCount: pushedCount ?? this.pushedCount,
+        pulledCount: pulledCount ?? this.pulledCount,
       );
 
   bool get isOnline => status != SyncStatus.offline;
@@ -65,11 +72,12 @@ class SyncEngine extends ChangeNotifier {
   Timer? _retryTimer;
   Timer? _debounceTimer;
   bool _disposed = false;
+  int _lastKnownPendingCount = 0;
 
   // Sync intervals
   static const _periodicInterval = Duration(minutes: 5);
   static const _retryInterval = Duration(seconds: 30);
-  static const _minSyncInterval = Duration(seconds: 10); // don't sync too often
+  static const _minSyncInterval = Duration(seconds: 10);
 
   DateTime? _lastSyncAttempt;
 
@@ -82,14 +90,26 @@ class SyncEngine extends ChangeNotifier {
 
   // ── INITIALIZATION ─────────────────────────────────────────────
   void _init() {
-    // Watch network changes
     _connectivitySub =
         Connectivity().onConnectivityChanged.listen(_onConnectivityChanged);
 
-    // Watch pending sync count from local database
     _pendingSub = _repo.watchPendingSyncCount().listen((count) {
-      _updateState(_state.copyWith(pendingCount: count));
-      if (count > 0 && isOnline && !_state.isBusy) {
+      final countIncreased = count > _lastKnownPendingCount;
+      _lastKnownPendingCount = count;
+
+      // Clear failed status automatically if queue was emptied (e.g. cleared in Settings)
+      final nextStatus = (count == 0 &&
+              _state.status == SyncStatus.failed &&
+              _state.lastError != null)
+          ? SyncStatus.idle
+          : _state.status;
+
+      _updateState(_state.copyWith(pendingCount: count, status: nextStatus));
+
+      if (count > 0 &&
+          isOnline &&
+          !_state.isBusy &&
+          (_state.status != SyncStatus.failed || countIncreased)) {
         _debounceTimer?.cancel();
         _debounceTimer = Timer(const Duration(seconds: 4), () {
           if (!_disposed && isOnline && !_state.isBusy) {
@@ -99,14 +119,18 @@ class SyncEngine extends ChangeNotifier {
       }
     });
 
-    // Check current state immediately
-    _checkConnectivity();
+    _initStartupSync();
 
-    // Periodic sync every 5 minutes when online and pending items exist
     _periodicTimer = Timer.periodic(_periodicInterval, (_) => _syncIfDue());
 
-    // Load last sync time
     _loadLastSyncTime();
+  }
+
+  Future<void> _initStartupSync() async {
+    await _checkConnectivity();
+    if (!_disposed && isOnline && !_state.isBusy) {
+      await syncNow(force: true);
+    }
   }
 
   Future<void> _loadLastSyncTime() async {
@@ -153,9 +177,8 @@ class SyncEngine extends ChangeNotifier {
     }
 
     if (wasOffline && isNowOnline) {
-      // Just came online — sync immediately
       debugPrint('[SyncEngine] Network restored — syncing now');
-      syncNow();
+      syncNow(force: true);
     } else if (_state.status == SyncStatus.offline) {
       _updateState(_state.copyWith(status: SyncStatus.idle));
     }
@@ -167,7 +190,14 @@ class SyncEngine extends ChangeNotifier {
       return SyncResult(success: false, message: 'Already syncing');
     }
 
-    // Debounce: don't sync more than once per 10 seconds
+    await _checkConnectivity();
+    if (!isOnline) {
+      return SyncResult(
+        success: false,
+        message: 'ऑफ़लाइन — इंटरनेट कनेक्शन नहीं है / Offline',
+      );
+    }
+
     if (!force && _lastSyncAttempt != null) {
       final elapsed = DateTime.now().difference(_lastSyncAttempt!);
       if (elapsed < _minSyncInterval) {
@@ -179,27 +209,41 @@ class SyncEngine extends ChangeNotifier {
     _updateState(_state.copyWith(status: SyncStatus.syncing));
 
     try {
-      // Push pending local changes & pull server updates
       final result = await _repo.syncNow(force: force);
+      final latestPending = await _repo.watchPendingSyncCount().first;
 
-      if (result.success) {
+      if (result.success && latestPending == 0) {
         final now = DateTime.now();
         await _saveLastSyncTime(now);
         _updateState(_state.copyWith(
           status: SyncStatus.success,
+          pendingCount: latestPending,
           lastSyncAt: now,
           pushedCount: result.pushed,
+          pulledCount: result.pulled,
           lastError: null,
         ));
-        debugPrint('[SyncEngine] Pushed ${result.pushed} items');
+        debugPrint('[SyncEngine] Synced ↑${result.pushed} ↓${result.pulled}');
         return result;
       } else {
+        final errorMsg = result.message ??
+            (latestPending > 0
+                ? '$latestPending entries pending sync'
+                : 'Sync failed');
         _updateState(_state.copyWith(
           status: SyncStatus.failed,
-          lastError: result.message,
+          pendingCount: latestPending,
+          pushedCount: result.pushed,
+          pulledCount: result.pulled,
+          lastError: errorMsg,
         ));
         _scheduleRetry();
-        return result;
+        return SyncResult(
+          success: false,
+          pushed: result.pushed,
+          pulled: result.pulled,
+          message: errorMsg,
+        );
       }
     } catch (e) {
       _updateState(_state.copyWith(
@@ -220,23 +264,8 @@ class SyncEngine extends ChangeNotifier {
         debugPrint('[SyncEngine] Periodic check: offline, skipping.');
         return;
       }
-      final pending = await _repo.watchPendingSyncCount().first;
-      if (pending > 0) {
-        debugPrint('[SyncEngine] Periodic 5-minute sync — $pending pending items. Syncing now...');
-        await syncNow(force: true);
-      } else {
-        debugPrint('[SyncEngine] Periodic check: 0 pending items.');
-        final lastSync = _state.lastSyncAt;
-        if (lastSync == null || DateTime.now().difference(lastSync).inHours >= 6) {
-          debugPrint('[SyncEngine] Sending keep-alive ping to Supabase...');
-          final ok = await _repo.pingKeepAlive();
-          if (ok) {
-            final now = DateTime.now();
-            await _saveLastSyncTime(now);
-            _updateState(_state.copyWith(lastSyncAt: now));
-          }
-        }
-      }
+      debugPrint('[SyncEngine] Periodic 5-minute sync running...');
+      await syncNow(force: true);
     } catch (e) {
       debugPrint('[SyncEngine] Periodic sync error: $e');
     }
@@ -246,7 +275,7 @@ class SyncEngine extends ChangeNotifier {
   void _scheduleRetry() {
     _retryTimer?.cancel();
     _retryTimer = Timer(_retryInterval, () {
-      if (!_disposed && _state.status == SyncStatus.failed) {
+      if (!_disposed && _state.status == SyncStatus.failed && isOnline) {
         debugPrint('[SyncEngine] Retrying failed sync...');
         syncNow(force: true);
       }
@@ -290,6 +319,7 @@ class SyncEngine extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     _connectivitySub?.cancel();
     _pendingSub?.cancel();

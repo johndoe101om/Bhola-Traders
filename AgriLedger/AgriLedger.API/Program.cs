@@ -14,7 +14,10 @@ builder.Services.AddHttpClient("SupabaseKeepAlive", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(30);
 });
-builder.Services.AddSingleton<SupabaseKeepAliveService>();
+builder.Services.AddSingleton<SupabaseKeepAliveService>(sp => new SupabaseKeepAliveService(
+    sp.GetRequiredService<IHttpClientFactory>(),
+    sp.GetRequiredService<IConfiguration>(),
+    sp.GetRequiredService<ILogger<SupabaseKeepAliveService>>()));
 builder.Services.AddSingleton<ISupabaseKeepAliveService>(sp => sp.GetRequiredService<SupabaseKeepAliveService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SupabaseKeepAliveService>());
 

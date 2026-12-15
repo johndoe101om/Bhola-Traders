@@ -1,9 +1,11 @@
 // lib/features/home/screens/home_screen.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/sync/sync_providers.dart';
 import '../../../data/repositories/providers.dart';
+import '../../../services/upi_share_service.dart';
 import '../../parties/screens/parties_screen.dart';
 import '../../transactions/screens/entry_screen.dart';
 import '../../bags/screens/bags_screen.dart';
@@ -11,10 +13,14 @@ import '../../reports/screens/reports_screen.dart';
 import '../../voice/screens/voice_entry_screen.dart';
 import '../widgets/today_summary_card.dart';
 import '../widgets/recent_txn_tile.dart';
+import '../widgets/sync_banner.dart';
 import '../../settings/screens/settings_screen.dart';
 
 import '../../employees/screens/employees_screen.dart';
 import '../../employees/widgets/workforce_dashboard_card.dart';
+import '../../payments/screens/payments_screen.dart';
+import '../../payments/widgets/bank_payments_dashboard_card.dart';
+import '../../payments/widgets/upi_screenshot_import_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -24,15 +30,43 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _navIndex = 0;
+  StreamSubscription<String>? _shareSub;
 
-  final _pages = const [
-    _DashboardPage(),
-    PartiesScreen(),
-    BagsScreen(),
-    EmployeesScreen(),
-    ReportsScreen(),
-    SettingsScreen(),
+  late final List<Widget> _pages = [
+    _DashboardPage(onOpenPayments: () => setState(() => _navIndex = 4)),
+    const PartiesScreen(),
+    const BagsScreen(),
+    const EmployeesScreen(),
+    const PaymentsScreen(),
+    const SettingsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final shareService = ref.read(upiShareServiceProvider);
+    _shareSub = shareService.onSharedImagePath.listen((path) {
+      _handleIncomingUpiScreenshot(path);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final pending = await shareService.consumePendingSharedImage();
+      if (pending != null && mounted) {
+        await _handleIncomingUpiScreenshot(pending);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _shareSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _handleIncomingUpiScreenshot(String imagePath) async {
+    if (!mounted) return;
+    setState(() => _navIndex = 4);
+    await UpiImportCoordinator.handleImagePath(context, ref, imagePath);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +127,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 // ── DASHBOARD PAGE ───────────────────────────────────────────────────
 
 class _DashboardPage extends ConsumerWidget {
-  const _DashboardPage();
+  final VoidCallback onOpenPayments;
+
+  const _DashboardPage({required this.onOpenPayments});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,16 +162,27 @@ class _DashboardPage extends ConsumerWidget {
             ),
           ],
         ),
-        actions: const [
-          SyncEngineIconButton(),
-          SizedBox(width: 8),
+        actions: [
+          IconButton(
+            tooltip: 'रिपोर्ट / Reports',
+            icon: const Icon(Icons.bar_chart_rounded, color: Colors.white),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportsScreen()),
+            ),
+          ),
+          const SyncEngineIconButton(),
+          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          await ref.read(syncEngineProvider).syncNow(force: true);
           ref.invalidate(todaySummaryProvider);
           ref.invalidate(recentTransactionsProvider);
           ref.invalidate(todayWorkforceStatsProvider);
+          ref.invalidate(beneficiariesStreamProvider);
+          ref.invalidate(allBankPaymentsStreamProvider);
         },
         child: ListView(
           padding: const EdgeInsets.only(bottom: 100),
@@ -156,6 +203,12 @@ class _DashboardPage extends ConsumerWidget {
 
             // ── WORKFORCE SUMMARY ──────────────────────────────────────
             const WorkforceDashboardCard(),
+
+            // ── BANK PAYMENTS SUMMARY (TODAY & YESTERDAY) ──────────────
+            BankPaymentsDashboardCard(onOpenPayments: onOpenPayments),
+
+            // ── REPORTS SHORTCUT CARD ON HOMEPAGE ────────────────────
+            const _ReportHomeCard(),
 
             // ── QUICK ACTIONS ─────────────────────────────────────────
             const Padding(
@@ -359,7 +412,7 @@ class _ResponsiveBottomNavBar extends StatelessWidget {
     (icon: Icons.people_rounded, label: 'पार्टी\nParties'),
     (icon: Icons.inventory_2_rounded, label: 'बोरी\nBags'),
     (icon: Icons.people_alt_rounded, label: 'स्टाफ\nStaff'),
-    (icon: Icons.bar_chart_rounded, label: 'रिपोर्ट\nReport'),
+    (icon: Icons.account_balance_wallet_rounded, label: 'भुगतान\nPay'),
     (icon: Icons.settings_rounded, label: 'सेटिंग\nSettings'),
   ];
 
@@ -420,6 +473,73 @@ class _ResponsiveBottomNavBar extends StatelessWidget {
                 ),
               );
             }),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReportHomeCard extends StatelessWidget {
+  const _ReportHomeCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      elevation: 1,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ReportsScreen()),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.bar_chart_rounded,
+                  color: AppTheme.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '📊 रिपोर्ट और हिसाब / Reports',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'तारीख-वार लाभ, खरीदी, बिक्री और PDF निर्यात',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppTheme.textSecondary,
+              ),
+            ],
           ),
         ),
       ),

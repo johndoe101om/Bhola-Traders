@@ -232,6 +232,31 @@ class ApiService {
     await _dio.delete('/employees/$id');
   }
 
+  Future<Employee> markEmployeeLeft(
+    String id, {
+    DateTime? leftDate,
+    String? leaveReason,
+  }) async {
+    final r = await _dio.post('/employees/$id/leave', data: {
+      if (leftDate != null)
+        'leftDate': leftDate.toIso8601String().substring(0, 10),
+      if (leaveReason != null) 'leaveReason': leaveReason,
+    });
+    return _unwrap(r, (d) => Employee.fromJson(d));
+  }
+
+  Future<Employee> rejoinEmployee(
+    String id, {
+    double? dailyWageRate,
+    String? notes,
+  }) async {
+    final r = await _dio.post('/employees/$id/rejoin', data: {
+      if (dailyWageRate != null) 'dailyWageRate': dailyWageRate,
+      if (notes != null) 'notes': notes,
+    });
+    return _unwrap(r, (d) => Employee.fromJson(d));
+  }
+
   Future<Map<String, dynamic>> getEmployeeLedger(String id,
       {DateTime? from, DateTime? to}) async {
     final r = await _dio.get('/employees/$id/ledger', queryParameters: {

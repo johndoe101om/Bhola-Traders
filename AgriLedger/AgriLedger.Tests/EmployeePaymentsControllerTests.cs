@@ -112,4 +112,73 @@ public class EmployeePaymentsControllerTests : IDisposable
         summary.TotalBonus.Should().Be(500m);
         summary.NetPaid.Should().Be(5500m);
     }
+
+    [Fact]
+    public async Task Create_ForLeftEmployee_AllowsFinalSettlementPayment()
+    {
+        // Arrange
+        var leftEmp = new Employee
+        {
+            Id = "emp-left-pay-1",
+            Name = "Kishore Patel",
+            DailyWageRate = 400m,
+            EmployeeType = "labour",
+            IsActive = false,
+            IsDeleted = false,
+            LeftDate = new DateOnly(2026, 2, 10),
+        };
+        _context.Employees.Add(leftEmp);
+        await _context.SaveChangesAsync();
+
+        var request = new CreateEmployeePaymentRequest
+        {
+            EmployeeId = leftEmp.Id,
+            Amount = 800m,
+            PaymentMode = "cash",
+            PaymentType = "wage",
+            Notes = "Final settlement after leaving",
+        };
+
+        // Act
+        var result = await _controller.Create(request);
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        okResult.Should().NotBeNull();
+        var response = okResult!.Value as ApiResponse<EmployeePaymentDetail>;
+        response!.Success.Should().BeTrue();
+        response.Data!.EmployeeId.Should().Be(leftEmp.Id);
+        response.Data.Amount.Should().Be(800m);
+    }
+
+    [Fact]
+    public async Task Create_ForDeletedEmployee_ReturnsBadRequest()
+    {
+        // Arrange
+        var deletedEmp = new Employee
+        {
+            Id = "emp-del-pay-1",
+            Name = "Removed Worker",
+            DailyWageRate = 400m,
+            EmployeeType = "labour",
+            IsActive = false,
+            IsDeleted = true,
+        };
+        _context.Employees.Add(deletedEmp);
+        await _context.SaveChangesAsync();
+
+        var request = new CreateEmployeePaymentRequest
+        {
+            EmployeeId = deletedEmp.Id,
+            Amount = 500m,
+            PaymentMode = "cash",
+            PaymentType = "wage",
+        };
+
+        // Act
+        var result = await _controller.Create(request);
+
+        // Assert
+        result.Result.Should().BeOfType<BadRequestObjectResult>();
+    }
 }
